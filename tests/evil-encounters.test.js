@@ -5,6 +5,7 @@ import {createGame,act,loadGame,saveGame} from '../public/game/engine.js';
 import {SIDE_QUESTS} from '../public/game/content.js';
 import {oddJobsView} from '../public/game/odd-jobs-view.js';
 import {startBridgeTroll,bridgeTrollAction} from '../public/game/bridge-trolls.js';
+import {minorResidents,startMinorResident} from '../public/game/minor-residents.js';
 
 const evil={flags:{redGlobeCurse:true},evilRoute:{version:1,phase:'empowered'}};
 test('evil creatures stand down while animals and aliens remain hostile',()=>{
@@ -21,6 +22,13 @@ test('maximum evil alignment alone makes trolls, goblins, orcs and undead nonagg
  const s=createGame();s.alignmentPoints=0;s.alignment=-100;s.flags.evilAlignmentLocked=true;
  for(const enemy of [{speciesId:'bridge-troll'},{speciesId:'cave-goblin'},{speciesId:'orc-raider'},{undead:true,name:'Skeleton'},{speciesId:'rock-troll',boss:true},{speciesId:'lesser-demon'},{speciesId:'sooty-imp'},{speciesId:'pit-devil'}])assert.equal(evilCreatureDisposition(s,enemy,{storyHostile:true}),'neutral');
  for(const enemy of [{animal:true,name:'Wolf'},{name:'Human Guard',guard:true},{name:'Dwarf Miner'},{name:'Elf Ranger'},{alien:true,name:'Alien'}])assert.equal(evilCreatureDisposition(s,enemy),'hostile');
+});
+test('grave ghouls in cemetery rooms do not attack a fully evil traveler',()=>{
+ const s=createGame();s.mode='dungeon';s.returnMode='dungeon';s.dungeon={site:'minor-site',minorId:'minor-r0-2',floor:0,x:1,y:1,dir:0};s.alignmentPoints=0;s.alignment=-100;
+ const ghoul=minorResidents(s).find(resident=>resident.name==='Grave Ghoul');
+ assert.ok(ghoul);Object.assign(s.dungeon,{x:ghoul.x,y:ghoul.y});
+ assert.equal(startMinorResident(s,'move',(state,line)=>state.log.push(line)),false);
+ assert.equal(s.mode,'dungeon');
 });
 test('a bridge troll lets a maximally evil traveler pass without a toll or ambush',()=>{
  const s=createGame();s.alignmentPoints=0;s.alignment=-100;s.flags.evilAlignmentLocked=true;

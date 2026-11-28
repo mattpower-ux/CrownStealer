@@ -17,7 +17,7 @@ test('gold stays beneath the character, including zero, without taking a bag cel
 
 test('tonics and meals use illustrated items while retaining quantities and actions',()=>{
   const state=createGame();state.potions=3;state.meals=2;
-  for(const [id,quantity,shape,action] of [['tonic',3,'potion','heal'],['food',2,'food','eat']]){
+  for(const [id,quantity,shape,action] of [['tonic',3,'Healing tonic','heal'],['food',2,'Hearty meals','eat']]){
     const html=inventoryView(state,{id,source:'bag'});
     assert.match(html,new RegExp('data-bag-item="'+id+'"[^>]*><svg[^>]*aria-label="'+shape+' illustration"'));
     assert.match(html,new RegExp('<small>×'+quantity+'</small>'));

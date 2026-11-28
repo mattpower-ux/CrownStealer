@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cemeteryMonsterArt,cemeterySkeletonProfile} from '../public/game/dungeon-populations.js';
+import {DEPTH_SPECIES} from '../public/game/dungeon-populations.js';
+import {createGame} from '../public/game/engine.js';
+import {minorResidents,startMinorResident} from '../public/game/minor-residents.js';
+
+test('grave ghouls use the flesh-and-bone ghoul portrait in both cemetery encounter paths',()=>{
+ const depth=DEPTH_SPECIES.find(species=>species.id==='depth-0-grave-ghoul');
+ assert.deepEqual(depth.art,{sheet:'monsters-hearth',index:9});
+ const s=createGame();s.mode='dungeon';s.dungeon={site:'minor-site',minorId:'minor-r0-2',floor:0,x:1,y:1,dir:0};
+ const ghoul=minorResidents(s).find(resident=>resident.name==='Grave Ghoul');
+ Object.assign(s.dungeon,{x:ghoul.x,y:ghoul.y});
+ assert.equal(startMinorResident(s,'move',()=>{}),true);
+ assert.deepEqual(s.enemy.art,{sheet:'monsters-hearth',index:9});
+});
 
 test('cemetery skeletons and grave ghouls select distinct grounded encounter art',()=>{
  assert.equal(cemeteryMonsterArt({speciesId:'depth-0-skeleton-warrior'}),'skeleton');

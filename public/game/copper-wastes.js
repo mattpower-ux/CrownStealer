@@ -17,14 +17,40 @@ export const COPPER_GOBLINS=species.map(([id,name,kind,level,element])=>({id,nam
 export const COPPER_GOBLIN_LAIRS=['Goblin Copper Dig','Goblin-Occupied Dwarven Mine','Goblin Minecart Shaft','Goblin Forge Camp','Goblin Under-City Gate','Goblin Smelter Den','Goblin Gold-Seam Dig','Goblin Hall of Stolen Hammers'];
 export const isCopperWastes=state=>state?.exploration?.area===COPPER_WASTES||state?.dungeon?.expedition?.startsWith(COPPER_WASTES+'-cave-')||state?.dungeon?.minorId?.startsWith('minor-w3-');
 
-export function drawCopperWastesOccupation(c,w,h,state){
- if(!isCopperWastes(state)||!state.dungeon)return;
- c.save();
- // Surviving dwarven architecture: nested bronze arches and disciplined masonry.
- c.strokeStyle='#b88950aa';c.lineWidth=Math.max(3,w/260);for(let i=0;i<4;i++){const inset=w*(.08+i*.045),base=h*(.83-i*.035);c.beginPath();c.moveTo(inset,base);c.lineTo(inset,h*.34);c.quadraticCurveTo(w/2,h*(.08+i*.02),w-inset,h*.34);c.lineTo(w-inset,base);c.stroke();}
- c.fillStyle='#d3a45d';for(let i=0;i<7;i++){const x=w*(.18+i*.105);c.fillRect(x,h*.19,w*.008,h*.18);c.beginPath();c.arc(x+w*.004,h*.19,w*.012,0,Math.PI*2);c.fill();}
- // Goblin occupation: patched banners and crude paint laid over the precise halls.
- for(const [x,color] of [[.23,'#6e321f'],[.72,'#4e5e25']]){c.fillStyle=color;c.beginPath();c.moveTo(w*x,h*.2);c.lineTo(w*(x+.09),h*.22);c.lineTo(w*(x+.07),h*.43);c.lineTo(w*(x+.045),h*.39);c.lineTo(w*(x+.02),h*.44);c.closePath();c.fill();c.strokeStyle='#d9c16b';c.lineWidth=2;c.beginPath();c.moveTo(w*(x+.02),h*.26);c.lineTo(w*(x+.065),h*.36);c.moveTo(w*(x+.065),h*.26);c.lineTo(w*(x+.02),h*.36);c.stroke();}
- c.strokeStyle='#596047';c.lineWidth=Math.max(2,w/400);c.beginPath();c.moveTo(w*.12,h*.82);c.lineTo(w*.42,h*.59);c.lineTo(w*.58,h*.59);c.lineTo(w*.88,h*.82);c.moveTo(w*.18,h*.86);c.lineTo(w*.45,h*.64);c.lineTo(w*.55,h*.64);c.lineTo(w*.82,h*.86);c.stroke();
- c.restore();
+// Every mark is addressed by a map wall tile and face. Ray casting projects it
+// with that wall, so carvings and furnishings stay put while the player turns.
+export function dwarvenWallInk(tileX,tileY,face,u,v){
+ const room=Math.abs(tileX*17+tileY*31+face*7)%7;
+ const rib=Math.min(Math.abs(u-.05),Math.abs(u-.95));
+ if(rib<.026)return rib<.009?'#c49b62':'#66553e';
+ if(v<.13){const arc=.13+.055*(1-Math.pow(Math.abs(u-.5)*2,2));if(Math.abs(v-arc)<.018)return '#b99969';if(Math.abs(v-arc)<.034)return '#403628';}
+ if(v>.83&&v<.89)return '#aa8c61';
+ if(v>.88&&v<.91)return '#342e27';
+ if((room===0||room===4)&&u>.25&&u<.75&&v>.28&&v<.78){
+  const archTop=.41-.12*Math.sqrt(Math.max(0,1-Math.pow((u-.5)/.25,2)));
+  if(v<archTop)return null;
+  if(Math.abs(v-archTop)<.025||Math.abs(u-.25)<.018||Math.abs(u-.75)<.018)return '#af9060';
+  if(v>.72&&v<.76)return '#8e7650';
+  if(room===0){if(v>.61&&v<.69&&u>.31&&u<.69)return '#89724f';if(v>.52&&v<.6&&u>.36&&u<.64)return '#a79169';}
+  else {if(v>.56&&v<.66&&u>.3&&u<.7)return '#8d5c3d';if(v>.45&&v<.56&&u>.39&&u<.61)return '#c5a666';}
+  return '#171915';
+ }
+ if(room===2&&u>.28&&u<.72&&v>.25&&v<.67){
+  if(Math.abs(u-.28)<.018||Math.abs(u-.72)<.018||Math.abs(v-.25)<.018)return '#ac8c58';
+  if(v>.35&&v<.58&&u>.36&&u<.64){if(Math.abs(u+v-.92)<.025||Math.abs(u-v)<.025)return '#c2a168';return '#76563c';}
+  return '#322e29';
+ }
+ if(room===3&&v>.35&&v<.64&&u>.34&&u<.66){
+  if(Math.abs(u-.34)<.02||Math.abs(u-.66)<.02||Math.abs(v-.35)<.02)return '#b49767';
+  if(v>.49&&v<.59)return '#806b4a';
+  return '#292923';
+ }
+ if(room===5&&u>.33&&u<.67&&v>.16&&v<.54){
+  if(v<.19)return '#a98c63';
+  if(Math.abs(u-.5)<.018)return '#b19664';
+  if(Math.abs(v-.38)<.015)return '#b19664';
+  return '#6d3428';
+ }
+ if(v>.21&&v<.76&&(Math.abs(u-.15)<.011||Math.abs(u-.85)<.011))return '#746951';
+ return null;
 }

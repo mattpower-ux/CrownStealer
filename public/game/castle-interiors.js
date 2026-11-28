@@ -1,4 +1,4 @@
-import {adjustAlignment,applyAlignmentImpact} from './alignment.js';
+import {adjustAlignment,applyAlignmentImpact,alignmentPoints} from './alignment.js';
 import {rareGearEffect} from './rare-gear.js';
 import {DUNGEONS,TOWNS} from './content.js';
 import {townPlace} from './town.js';
@@ -191,9 +191,11 @@ export function castleChestAt(s, target) {
 
 export function castleLockpickOdds(s, chest, dexterity) {
   const {lockLevel} = chest;
-  const skill = Math.floor(Math.min(50, Math.max(0, dexterity))) + Math.round(100 * rareGearEffect(s, 'lockpickBonus'));
-  return {lockLevel, skill, chance: Math.min(100, Math.max(0, 101 + skill - lockLevel))};
+  const skill = castleThievery(s) + Math.floor(Math.min(50, Math.max(0, dexterity))) + Math.round(100 * rareGearEffect(s, 'lockpickBonus'));
+  return {lockLevel, skill, chance: Math.min(100, Math.max(5, 101 + skill - lockLevel))};
 }
+
+export const castleThievery = s => Math.min(100, Math.max(5, Number.isInteger(s.flags?.thieverySkill) ? s.flags.thieverySkill : 5));
 
 export function castleBathAt(s) {
   if (s.mode !== 'town' || !s.castle || s.castle.alarm) return null;
@@ -400,7 +402,17 @@ export function castleGuardApproach(s) {
 }
 
 export function castleGuardResponse(s, {startGuard, events = []}) {
-  if (s.mode !== 'town' || !s.castle?.alarm || (s.flags.guardVictories || 0) >= 3 || s.flags['townGarrison:' + s.location]) return false;
+  if (s.mode !== 'town' || !s.castle?.alarm || !s.castle.pursuit && ((s.flags.guardVictories || 0) >= 3 || s.flags['townGarrison:' + s.location])) return false;
+  if (s.castle.pursuit) {
+    const guard=castleGuards(s).find(guard=>figureDistance(s,guard)<=1);
+    if (!guard) return false;
+    startGuard(s,true);
+    if (s.mode!=='battle'||!s.enemy?.guard) return false;
+    s.enemy.castleRobbery=true;
+    s.enemy.castlePursuitGuard=guard.id;
+    s.enemy.name=guard.name;
+    return true;
+  }
   const approach = castleGuardApproach(s);
   startGuard(s);
   if (s.mode !== 'battle' || !s.enemy?.guard) return false;
@@ -411,6 +423,29 @@ export function castleGuardResponse(s, {startGuard, events = []}) {
     events.push({kind: 'castleGuardApproach', ...approach});
   }
   return true;
+}
+
+function advancePursuingGuards(s, layout) {
+  const target = s.castle;
+  const distances = new Map([[`${target.x},${target.y}`, 0]]);
+  const queue = [{x:target.x, y:target.y}];
+  for (const point of queue) for (const [dx, dy] of directions) {
+    const x=point.x+dx, y=point.y+dy, key=`${x},${y}`;
+    if (!walkable(layout,x,y) || distances.has(key)) continue;
+    distances.set(key,distances.get(`${point.x},${point.y}`)+1);
+    queue.push({x,y});
+  }
+  const occupied=new Set(castleGuards(s).map(guard=>`${guard.x},${guard.y}`));
+  s.castle.guardPositions??={};
+  for (const guard of castleGuards(s)) {
+    const current=`${guard.x},${guard.y}`, distance=distances.get(current);
+    if (distance===undefined || distance<=1) continue;
+    occupied.delete(current);
+    const next=directions.map(([dx,dy])=>({x:guard.x+dx,y:guard.y+dy}))
+      .find(point=>distances.get(`${point.x},${point.y}`)===distance-1 && !occupied.has(`${point.x},${point.y}`) && (point.x!==target.x||point.y!==target.y));
+    if (next) s.castle.guardPositions[guard.id]=next;
+    occupied.add(next?`${next.x},${next.y}`:current);
+  }
 }
 
 function attackRuler(s, target, layout, {note, startGuard}, reaction) {
@@ -587,7 +622,7 @@ export function castleAction(s, action, options) {
       return true;
     }
     if (layout.tiles[y][x] === 'exit') exitCastle(s, s.castle.alarm);
-    else castleGuardResponse(s, options);
+    else { if (s.castle.pursuit) advancePursuingGuards(s, layout); castleGuardResponse(s, options); }
     return true;
   }
   if (action.type === 'leave' || action.type === 'leaveCastle') {
@@ -607,39 +642,49 @@ export function castleAction(s, action, options) {
     note(s, 'The alarm is still ringing. Get out of the castle.');
     return true;
   }
-  const {skill, lockLevel} = castleLockpickOdds(s, chest, dexterity(s));
-  const score = owned?lockLevel:100 - Math.floor(random() * 100) + skill;
-  const success = owned||score >= lockLevel;
+  const {skill, lockLevel, chance} = castleLockpickOdds(s, chest, dexterity(s));
+  const roll = owned?0:random();
+  const score = owned?lockLevel:100 - Math.floor(roll * 100) + skill;
+  const success = owned||score >= lockLevel||roll < chance/100;
   if(!owned){options.events?.push({kind: 'castleLockpick', id: chest.id, score, lockLevel, success});note(s, `Lockpick score ${score} against lock level ${lockLevel}.`);}
   if (success) {
     s.flags[chest.id] = true;
+    if (!owned) s.flags.thieverySkill=Math.min(100,castleThievery(s)+1);
     applyAlignmentImpact(s, -5, 'Robbing a castle chest');
     s.gold = Math.min(10_000_000, s.gold + chest.gold);
     const items = castleTreasuryLoot(s, chest);
     s.bag.push(...items);
     s.pendingLoot.push(...items);
     note(s, (owned?'You open your palace chest without raising the alarm.':'The lock clicks open.')+' You pocket ' + chest.gold + ' gold.' + (items.length ? ' You also find rare equipment.' : ''));
+    if (!owned && alignmentPoints(s)<500) {
+      s.castle.alarm=true;s.castle.pursuit=true;
+      s.flags['townFaction:' + s.location]=-20;s.flags['castleBan:' + s.location]=true;
+      note(s,'The palace watch spots the theft. Every guard advances one square each turn.');
+    }
   } else {
     s.castle.alarm = true;
     s.flags['townFaction:' + s.location] = -20;
     s.flags['castleBan:' + s.location] = true;
     note(s, 'The pick snaps and the alarm rings. The town bars you until you pay 2,000 gold at the gate.');
+    if (alignmentPoints(s)<500) {s.castle.pursuit=true;note(s,'Every guard advances one square each turn.');}
     if (!castleGuardResponse(s, options) && (s.flags.guardVictories || 0) >= 3) note(s, 'The guards recognize you and back away from the chest.');
   }
   return true;
 }
 
 export function validCastleState(s) {
+  if (s.flags.thieverySkill!==undefined && (!Number.isInteger(s.flags.thieverySkill)||s.flags.thieverySkill<5||s.flags.thieverySkill>100)) return false;
   const giftDay = s.flags.castleHeadGemDay;
   if (giftDay !== undefined && (!Number.isSafeInteger(giftDay) || giftDay < 0 || giftDay > gameDay(s))) return false;
   if (s.enemy?.castleRobbery && (s.mode !== 'battle' || !s.castle?.alarm || !s.enemy.guard)) return false;
   if (s.castle !== undefined) {
-    const {x, y, alarm, guardPositions} = s.castle ?? {};
+    const {x, y, alarm, guardPositions, pursuit} = s.castle ?? {};
     const layout = castleLayout(s.location);
     if (!(s.mode === 'town' || s.mode === 'battle' && s.returnMode === 'town') ||
         !TOWNS.some(t => t.id === s.location && t.region === s.region) ||
         !Number.isInteger(x) || !Number.isInteger(y) || !walkable(layout, x, y) ||
         typeof alarm !== 'boolean' || alarm && !castleFineFor(s, s.location)) return false;
+    if (pursuit!==undefined && (pursuit!==true || !alarm || !!s.cities?.[s.location])) return false;
     if (guardPositions !== undefined && (!alarm || !guardPositions || typeof guardPositions !== 'object' || Array.isArray(guardPositions) ||
         Object.entries(guardPositions).some(([id, position]) => ![...layout.guards, ...layout.patrols].some(guard => guard.id === id) ||
           !Number.isInteger(position?.x) || !Number.isInteger(position?.y) || !walkable(layout, position.x, position.y)))) return false;

@@ -181,7 +181,7 @@ function campaign(outlaw) {
       }
       assert.equal(state.mode,'dungeon');
       step({type:'descend'});
-      assert.ok(state.relics.includes(dungeon.id));
+      assert.ok(state.relics.includes(dungeon.id), `Missing ${dungeon.id}: ${state.log.at(-1)}`);
       assert.equal(state.mode,'world');
       if(dungeon.id==='drowned-conservatory'){step({type:'useItem',id:'boat-amulet'});step({type:'acknowledgeBoat'});}
       assert.deepEqual([state.x,state.y],[dungeon.x,dungeon.y],'Relic return preserves the dungeon entrance');

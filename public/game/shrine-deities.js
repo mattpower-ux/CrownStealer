@@ -58,6 +58,21 @@ export function validShrineState(s){
  return true;
 }
 export function shrineAudienceAvailable(s){const god=shrineForDungeon(s.dungeon);return !!god&&s.mode==='dungeon'&&!s.dungeon.charityPit&&Math.abs(s.dungeon.x-god.x)+Math.abs(s.dungeon.y-god.y)<=2;}
+export function defaceShrine(s,random,note){
+ if(!shrineAudienceAvailable(s))return false;
+ const god=shrineForDungeon(s.dungeon);
+ s.turns++;
+ adjustAlignment(s,-2);
+ if(random()>=.05){
+  note(s,random()<.5?'You scribble gibberish on the statue. No one cares.':'You break off a piece of the statue. Nothing happens.');
+  return true;
+ }
+ const name=god.name.replace(/,.*$/,'');
+ s.enemy={speciesId:'shrine-demigod-'+god.id,name:'Shade of '+name,level:75,hp:2400,maxHp:2400,attack:125,armor:48,gold:700,xp:1800,kind:'spectral',weakness:'steady pressure',combatDistance:1,art:{sheet:'dungeon-monsters',index:7},provoked:true};
+ s.returnMode='dungeon';s.mode='battle';s.flags.guarded=false;s.flags.combo=0;
+ note(s,'The statue cracks open. The dead demigod '+name+' rises to answer your insult.');
+ return true;
+}
 export const PERCIVAL_TRIAL_QUESTIONS=[
  {text:'Have you ever cheated at gambling?',answer:'yes'},
  {text:'Would you kill an evil dragon on sight?',answer:'yes'},

@@ -7,8 +7,21 @@ import {TREASURE_ITEMS} from '../public/game/treasure.js';
 import {itemById} from '../public/game/items.js';
 import {effectiveAttributes} from '../public/game/attributes.js';
 import {merchantBuyPrice} from '../public/game/items.js';
-import {shrineForDungeon,charityAudienceAvailable} from '../public/game/shrine-deities.js';
+import {shrineForDungeon,charityAudienceAvailable,defaceShrine} from '../public/game/shrine-deities.js';
+import {shrinePanelMarkup} from '../public/game/shrine-view.js';
 function charity(){let s=createGame();const p=minorSiteList(s).find(p=>p.id==='minor-r0-1');s.x=p.x;s.y=p.y;s=act(s,{type:'enter'});s.dungeon.x=7;s.dungeon.y=9;s.gold=800;return s;}
+test('every shrine offers defacing; quiet acts and a level 75 demigod use the stated odds',()=>{
+ for(const id of ['minor-r0-1','minor-r0-4','minor-r1-12']){
+  const s=createGame();s.mode='dungeon';s.dungeon={site:'minor-site',minorId:id,index:0,floor:0,x:7,y:8,dir:0};
+  const markup=shrinePanelMarkup(s,label=>label,text=>text);
+  assert.match(markup,/Deface this repulsive statue\./);
+  const messages=[];assert.equal(defaceShrine(s,()=>.8,(_,message)=>messages.push(message)),true);
+  assert.equal(messages.at(-1),'You break off a piece of the statue. Nothing happens.');
+  assert.equal(s.mode,'dungeon');
+  assert.equal(defaceShrine(s,()=>.01,(_,message)=>messages.push(message)),true);
+  assert.equal(s.mode,'battle');assert.equal(s.enemy.level,75);assert.equal(s.enemy.provoked,true);
+ }
+});
 test('shrines have wide central rooms and deities change guardians and treasure',()=>{
  const forms=new Set();
  for(const slot of [1,4,7,10,13]){const d={site:'minor-site',minorId:'minor-r0-'+slot,index:0,floor:0},profile=shrineForDungeon(d),map=dungeonMap(d);forms.add(profile.form);for(let y=4;y<=11;y++)for(let x=3;x<=11;x++)assert.notEqual(map[y][x],1);}

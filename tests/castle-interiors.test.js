@@ -136,6 +136,47 @@ test('leaving a chest untouched and successfully robbing it are distinct choices
   assert.equal(castles.castleChestAt(JSON.parse(JSON.stringify(s))), null);
 });
 
+test('thievery begins at five percent and improves only after successful robbery', () => {
+  const s = guest('mothbridge');
+  standOnChest(s);
+  const chest = castles.castleChestAt(s);
+  assert.equal(castles.castleThievery(s), 5);
+  castles.castleAction(s, {type:'robCastleChest', id:chest.id}, options(0));
+  assert.equal(castles.castleThievery(s), 6);
+  assert.equal(castles.castleThievery(JSON.parse(JSON.stringify(s))), 6);
+  const next = castles.castleLayout(s.location).chests.find(item => item.id !== chest.id);
+  Object.assign(s.castle, {x:next.x,y:next.y});
+  castles.castleAction(s, {type:'robCastleChest', id:next.id}, options(.99));
+  assert.equal(castles.castleThievery(s), 6);
+});
+
+test('an evil thief draws every unconquered palace guard one square per turn', () => {
+  const s = guest('mothbridge');
+  s.alignment = -100;
+  s.alignmentPoints = 0;
+  standOnChest(s);
+  const chest = castles.castleChestAt(s);
+  castles.castleAction(s, {type:'robCastleChest', id:chest.id}, options(0));
+  assert.equal(s.mode, 'town');
+  assert.equal(s.castle.pursuit, true);
+  const before = castles.castleGuards(s);
+  castles.castleAction(s, {type:'move', dx:0, dy:1}, options());
+  const after = castles.castleGuards(s);
+  assert.ok(after.some((guard,i)=>Math.abs(guard.x-before[i].x)+Math.abs(guard.y-before[i].y)===1));
+  assert.ok(after.every((guard,i)=>Math.abs(guard.x-before[i].x)+Math.abs(guard.y-before[i].y)<=1));
+  assert.ok(castles.validCastleState(JSON.parse(JSON.stringify(s))));
+});
+test('pursuing guards still engage after three previous guard victories', () => {
+  const s=guest('mothbridge');s.alignment=-10;s.alignmentPoints=450;s.flags.guardVictories=3;
+  standOnChest(s);const chest=castles.castleChestAt(s);
+  castles.castleAction(s,{type:'robCastleChest',id:chest.id},options(0));
+  const guard=castles.castleGuards(s)[0];
+  Object.assign(s.castle,{x:guard.x+1,y:guard.y});
+  const didEngage=castles.castleGuardResponse(s,options());
+  assert.equal(didEngage,true);assert.equal(s.mode,'battle');
+  assert.equal(s.enemy.castlePursuitGuard,guard.id);
+});
+
 test('a failed lockpick alerts the guards and sets a persistent 2,000-gold fine at that town', () => {
   const s = guest();
   const settings = options(.95);
@@ -684,6 +725,7 @@ test('treasury loot respects hero level, survives saves, and is granted only by 
   const [first, second, third] = castles.castleLayout('bellwether').chests.filter(chest => chest.treasurySlot !== undefined);
   let s = palaceAt('bellwether', first.x, first.y);
   s.level = 4;
+  s.alignmentPoints = 600;
   s.rng = 0;
   const originalBag = [...s.bag];
   const originalGold = s.gold;

@@ -38,12 +38,12 @@ test('governor palace needs five successive guards and saves between opponents',
  }
  assert.equal(s.mode,'town');s=act(s,{type:'claimCity'});assert.ok(s.cities.mothbridge);
 });
-test('retreat or defeat resets a governor palace attempt',()=>{
+test('retreat or defeat preserves defeated guards in a governor palace',()=>{
  for(const action of ['flee','guard']){
   let s=createGame();s.mode='town';s.location='mothbridge';s=act(s,{type:'challenge'});
   s.enemy.hp=1;s=act(s,{type:'attack'});assert.equal(s.flags['palaceWins:mothbridge'],1);
   if(action==='guard'){s.hp=1;s.enemy.attack=1000;}
-  s=act(s,{type:action});assert.equal(s.flags['palaceWins:mothbridge'],undefined);assert.ok(!s.flags['townGarrison:mothbridge']);
+  s=act(s,{type:action});assert.equal(s.flags['palaceWins:mothbridge'],1);assert.ok(!s.flags['townGarrison:mothbridge']);
  }
 });
 test('royal castle still requires twenty victories',()=>{
