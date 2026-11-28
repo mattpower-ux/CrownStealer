@@ -54,3 +54,56 @@ export function dwarvenWallInk(tileX,tileY,face,u,v){
  if(v>.21&&v<.76&&(Math.abs(u-.15)<.011||Math.abs(u-.85)<.011))return '#746951';
  return null;
 }
+
+const facing=[[0,-1],[1,0],[0,1],[-1,0]];
+export function dwarvenHallSections(d,map){
+ const [dx,dy]=facing[d.dir]||facing[0],sections=[];
+ for(let depth=1;depth<=8;depth++){
+  const x=d.x+dx*depth,y=d.y+dy*depth;
+  if(map[y]?.[x]!==0)break;
+  sections.push({x,y,depth,arch:(x+y)%2===0});
+ }
+ return sections;
+}
+
+export function drawDwarvenPaving(c,w,h,sections){
+ c.save();c.strokeStyle='#927b58';c.lineCap='round';
+ for(const {depth} of [...sections].reverse()){
+  const far=depth+.55,near=depth-.45;
+  const fy=h*.5+h*.36/far,ny=Math.min(h*1.12,h*.5+h*.36/near);
+  const fw=w*.49/far,nw=w*.49/near;
+  c.fillStyle=depth%2?'#6d625632':'#a1886236';
+  c.beginPath();c.moveTo(w*.5-fw,fy);c.lineTo(w*.5+fw,fy);c.lineTo(w*.5+nw,ny);c.lineTo(w*.5-nw,ny);c.closePath();c.fill();
+  c.lineWidth=Math.max(1,3/depth);c.beginPath();c.moveTo(w*.5-fw,fy);c.lineTo(w*.5+fw,fy);c.stroke();
+  const seam=(depth%2?.22:-.22)*w/depth;
+  c.beginPath();c.moveTo(w*.5+seam,fy);c.lineTo(w*.5+seam*1.5,ny);c.stroke();
+ }
+ c.restore();
+}
+
+export function drawDwarvenVault(c,w,h,sections){
+ c.save();c.lineCap='round';
+ for(const section of [...sections].reverse()){
+  if(!section.arch)continue;
+  const depth=section.depth,span=w*.47/depth,cx=w*.5;
+  const spring=h*.5-h*.14/depth,apex=h*.5-h*.44/depth,foot=Math.min(h,h*.5+h*.34/depth);
+  for(const side of [-1,1]){
+   const x=cx+side*span;
+   c.fillStyle='#302c27';c.fillRect(x-side*8/depth,spring,side*19/depth,foot-spring);
+   c.fillStyle='#a68b62';c.fillRect(x-side*8/depth,spring,side*16/depth,foot-spring);
+   c.fillStyle='#d0ae77';c.fillRect(x-side*4/depth,spring,side*2/depth,foot-spring);
+   c.fillStyle='#b59767';c.fillRect(x-side*17/depth,spring-12/depth,side*34/depth,13/depth);
+   c.fillStyle='#5b4934';c.fillRect(x-side*20/depth,spring-15/depth,side*40/depth,3/depth);
+  }
+  c.beginPath();c.moveTo(cx-span,spring);c.quadraticCurveTo(cx,2*apex-spring,cx+span,spring);
+  c.strokeStyle='#3f3529';c.lineWidth=Math.max(3,23/depth);c.stroke();
+  c.strokeStyle='#c6a56f';c.lineWidth=Math.max(2,12/depth);c.stroke();
+  c.beginPath();c.moveTo(cx-span,spring-8/depth);c.quadraticCurveTo(cx,2*apex-spring-8/depth,cx+span,spring-8/depth);
+  c.strokeStyle='#6d573b';c.lineWidth=Math.max(1,3/depth);c.stroke();
+  for(const t of [-.7,-.35,0,.35,.7]){
+   const x=cx+span*t,y=spring+(apex-spring)*(1-t*t)*.95;
+   c.fillStyle='#604932';c.beginPath();c.arc(x,y,Math.max(1,3/depth),0,Math.PI*2);c.fill();
+  }
+ }
+ c.restore();
+}
