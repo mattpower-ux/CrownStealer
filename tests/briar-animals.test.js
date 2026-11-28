@@ -20,6 +20,19 @@ test('Briar animals are usually peaceful and only respect recruits Andros',()=>{
  assert.equal(duel.mode,'battle');
 });
 
+test('ordinary wild animals refuse help and attack fully evil travelers',()=>{
+ const state=createGame('Evil traveler');state.exploration={area:'wild-0',artifacts:[]};state.alignment=-100;state.alignmentPoints=0;
+ for(const kind of [.01,.15,.4,.65,.9]){
+  const meeting=briarAnimalMeeting(state,.1,kind);
+  assert.equal(meeting.peaceful,false);
+  const saved={...meeting,peaceful:true};
+  state.flags.peacefulEncounter=saved;
+  const accepted=act(state,{type:'peacefulAccept'});
+  assert.equal(accepted.mode,'battle');assert.equal(accepted.flags.peacefulEncounter,undefined);
+  assert.equal(accepted.flags.andros,undefined);
+ }
+});
+
 test('Briar caves use Lizard Thegns and Andros fights only in the Bottomless Pit',()=>{
  const state=createGame('Pit tester');
  state.mode='dungeon';

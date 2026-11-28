@@ -31,7 +31,7 @@ import {validateChampionState,finishChampionChallenge} from './champion-titles.j
 import {merchantFor,canBuyMerchantSupply,canMerchantBuy,isMerchantResaleItem} from './merchant-catalog.js';
 import {stockForMerchant} from './merchant-inventory.js';
 import {CLIMBING_GEAR,climbingGearDrop,hasClimbingGear} from './exploration-loot.js';
-import {BRIAR_AREA,BATTLE_BEAR_HP,briarAnimalMeeting,enterBriarBattle,acceptBriarHelp,androsStrike,androsHurt} from './briar-animals.js';
+import {BRIAR_AREA,BATTLE_BEAR_HP,briarAnimalMeeting,enterBriarBattle,acceptBriarHelp,androsStrike,androsHurt,ordinaryWildAnimal,refusesEvilTraveler} from './briar-animals.js';
 import {strikeHeroGhost} from './hero-help.js';
 import {isPaladin,handlePaladinOath,paladinOathBlocks,revokeBrokenOath,turnDead,paladinWeaponMultiplier,validPaladinState} from './paladin-oath.js';
 import {POISON_ITEMS,poisonDamage,spendPoisonRound,validWeaponCoating} from './weapon-poisons.js';
@@ -245,7 +245,7 @@ function encounter(s,boss=false,guard=false,challenged=false,provoked=false){
   const bonus=name==='Legendary Kraken'?12:name==='Leviathan'?5:2;
   const speciesId={'Legendary Kraken':'juvenile-leviathan',Leviathan:'juvenile-leviathan','Giant Squid':'memory-eel','Crazed Crab':'boiler-crab','Sea Monster':'pressure-nautilus'}[name];
   enemy={...enemy,name,speciesId,level:enemy.level+bonus,hp:enemy.hp+bonus*12,maxHp:enemy.maxHp+bonus*12,attack:enemy.attack+bonus*2,armor:enemy.armor+bonus,gold:enemy.gold+bonus,xp:enemy.xp+bonus*5};
- }else if(field&&!s.flags.royalHero&&s.turns>10&&chance<.12+attributeBenefits(s,itemById).merchantDiscount){
+ }else if(field&&!s.flags.royalHero&&s.turns>10&&chance<.12+attributeBenefits(s,itemById).merchantDiscount&&!(refusesEvilTraveler(s)&&ordinaryWildAnimal(enemy))){
   s.flags.peacefulEncounter={name:enemy.name,speciesId:enemy.speciesId,offer:chance<.04?'gold':chance<.08?'trade':'sell',amount:Math.max(2,enemy.level)};
   note(s,enemy.name+' approaches with an offer.');
   return;
@@ -795,6 +795,12 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
  if(branch&&!branch.boatOnly&&!dragonFlying(s)&&(a.type==='enter'||a.type==='move'&&(a.dx<0&&branch.direction==='west'||a.dy<0&&branch.direction==='north'||a.dy>0&&branch.direction==='south'))&&!hasRegionRelics(s,s.region)){s.flags.borderTauntPending=true;s.flags.borderVoice=Math.floor(rand(s)*3);note(s,'Two relics, you wandering turnip! The guards lock the gate and laugh.');return s;}
  if(s.flags.peacefulEncounter&&s.mode==='world'){
   const offer=s.flags.peacefulEncounter;
+  if(refusesEvilTraveler(s)&&ordinaryWildAnimal(offer)){
+   delete s.flags.peacefulEncounter;
+   if(offer.peaceful&&s.exploration?.area===BRIAR_AREA)enterBriarBattle(s,offer,false,note);
+   else note(s,offer.name+' recoils from your evil presence and refuses to help.');
+   return s;
+  }
   if(offer.peaceful&&s.exploration?.area===BRIAR_AREA){
    if(['peacefulAccept','peacefulLeave','peacefulProvoke','move'].includes(a.type))delete s.flags.peacefulEncounter;
    if(a.type==='peacefulProvoke')enterBriarBattle(s,offer,true,note);

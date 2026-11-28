@@ -43,6 +43,18 @@ test('accepting gold to leave a peaceful creature alone shifts alignment toward 
   assert.equal(accepted.alignmentPoints, before + 1);
 });
 
+test('fully evil travelers cannot collect roadside help from ordinary animals', () => {
+ for (const name of ['Gray Wolf', 'Bramble Hare', 'Hill Doe', 'Briar Boar', 'Brown Bear', 'Possum', 'Beaver', 'Rabbit']) {
+  const s = traveler(null, 1980);
+  s.alignment = -100;s.alignmentPoints = 0;
+  s.flags.peacefulEncounter = {name, offer: 'gold', amount: 22};
+  const after = act(s, {type: 'peacefulAccept'});
+  assert.equal(after.gold, s.gold, name);
+  assert.equal(after.flags.peacefulEncounter, undefined, name);
+  assert.match(after.log.at(-1), /refuses to help/, name);
+ }
+});
+
 test('a roadside offer cannot persist or reopen inside the Royal Dungeon', () => {
   const s = createGame('Royal dungeon traveler');
   Object.assign(s, {

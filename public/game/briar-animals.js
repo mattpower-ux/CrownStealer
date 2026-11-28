@@ -1,5 +1,6 @@
 import {monsterStats} from './bestiary.js';
 import {BOTTOMLESS_PIT} from './bottomless-pit.js';
+import {alignmentPoints} from './alignment.js';
 
 export const BRIAR_AREA = 'wild-0';
 export const BATTLE_BEAR_HP = 540;
@@ -11,13 +12,16 @@ const animals = [
  {name:'Briar Boar',speciesId:'thornback-boar',offer:'warning',line:'“The Thegns once bred us to pull their wagons. The land grew colder and most died out. The survivors still hunt in the old warrens. Watch for them underground.”'},
 ];
 
+export const refusesEvilTraveler=s=>alignmentPoints(s)===0;
+export const ordinaryWildAnimal=creature=>!creature?.undead&&!creature?.demon&&!/\b(?:undead|demon|devil|imp|zombie|ghoul|skeleton)\b/i.test(`${creature?.name||''} ${creature?.speciesId||''}`)&&/\b(?:wolf|wolves|warg|hare|rabbit|doe|deer|stag|bear|boar|possum|opossum|beaver|fox|horse|goat|dog|cat|rat|squirrel|otter|badger|bird|crow|eagle|hawk|owl)\b/i.test(`${creature?.name||''} ${creature?.speciesId||''}`);
+
 export function briarAnimalMeeting(s, temperament, kind) {
  const walksWithAndros = s.flags.andros !== undefined;
  const selected = !walksWithAndros && temperament < .9 && kind < .12
   ? ANDROS
   : animals[Math.min(animals.length-1,Math.floor(kind*animals.length))];
  return {...selected,kind:selected.kind||'brute',level:selected.level||Math.min(22,Math.max(5,s.level)),
-  peaceful:temperament<.9};
+  peaceful:temperament<.9&&!refusesEvilTraveler(s)};
 }
 
 export function briarEnemy(animal,provoked) {
