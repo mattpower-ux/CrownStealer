@@ -11,6 +11,15 @@ import {worldSize} from '../public/game/world-size.js';
 
 const walkable = tile => tile && tile !== 'water' && tile !== 'mountain';
 
+test('Amber Ward Barrow produces a foe by the eighth valid step on a level',()=>{
+ const s=createGame();s.mode='dungeon';s.dungeon={expedition:'wild-0-cave-1',index:0,floor:0,x:7,y:3,dir:1};
+ s.flags['amberWardSteps:0']=7;
+ const moved=act(s,{type:'forward'});
+ assert.equal(moved.mode,'battle');
+ assert.equal(moved.flags['amberWardSteps:0'],8);
+ assert.ok(moved.enemy?.name);
+});
+
 function reachable(start, tileAt) {
   const queue = [start];
   const visited = new Set([start.x + ',' + start.y]);
