@@ -83,6 +83,16 @@ test('Titanius cemeteries are haunted exclusively by giant undead',()=>{
  assert.match(guardian.name,/Giant/);
  assert.equal(guardian.undead,true);
 });
+test('Titanius ogre caves contain ogres between guardian fights',()=>{
+ const s=createGame();s.region=3;s.mode='dungeon';s.exploration={area:'wild-11'};
+ s.dungeon={site:'minor-site',minorId:'minor-w11-0',index:6,floor:0,x:1,y:1,dir:0};
+ const pool=encounterPool(s);
+ assert.ok(pool.length>=2);
+ assert.ok(pool.every(enemy=>enemy.ogre&&/ogre/i.test(enemy.name)));
+ for(const roll of [0,.25,.5,.75])assert.match(buildEncounter(s,roll).name,/ogre/i);
+ s.dungeon={expedition:'wild-11-cave-0',index:6,floor:0,x:1,y:1,dir:0};
+ assert.ok(encounterPool(s).every(enemy=>enemy.ogre));
+});
 
 test('the Giant scroll casts a real spell and the runestaff retains its charges',()=>{
  assert.equal(spellItem('giant-fire-scroll')?.spell,'fireball');
