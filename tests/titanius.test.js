@@ -56,6 +56,12 @@ test('Titanius wilderness includes neutral Giants and hostile bands of Ogres',()
  s.alignment= -100;s.alignmentPoints=0;
  assert.equal(evilCreatureDisposition(s,{speciesId:'titanius-ogre',name:'War Ogre'}),'neutral');
  assert.equal(evilCreatureDisposition(s,{speciesId:'titanius-hill-giant',name:'Hill Giant'}),'hostile');
+ s.alignmentPoints=499;
+ assert.equal(evilCreatureDisposition(s,{speciesId:'titanius-ogre',name:'War Ogre'}),'neutral');
+ assert.equal(evilCreatureDisposition(s,{speciesId:'titanius-hill-giant',name:'Hill Giant'}),'hostile');
+ s.flags.giantFaction=2;
+ assert.equal(evilCreatureDisposition(s,{speciesId:'titanius-hill-giant',name:'Hill Giant'}),'neutral');
+ assert.equal(evilCreatureDisposition(s,{speciesId:'titanius-hill-giant',name:'Hill Giant'},{provoked:true}),'hostile');
 });
 
 test('the Giant scroll casts a real spell and the runestaff retains its charges',()=>{

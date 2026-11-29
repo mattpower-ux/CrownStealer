@@ -214,7 +214,7 @@ function minorGuardianAt(s){
  if(startMinorResident(s,'move',note))return true;
  if(s.dungeon?.site!=='minor-site'||s.flags['minorCleared:'+s.dungeon.minorId]||s.flags['minorSpared:'+s.dungeon.minorId]||Math.abs(s.dungeon.x-13)+Math.abs(s.dungeon.y-13)>1)return false;
  const enemy=minorGuardian(s);if(!enemy)return false;
- if(evilCreatureDisposition(s,enemy)==='neutral'){s.flags['minorSpared:'+s.dungeon.minorId]=true;note(s,enemy.name+' recognizes your evil and stands aside.');return false;}
+ if(evilCreatureDisposition(s,enemy)==='neutral'){s.flags['minorSpared:'+s.dungeon.minorId]=true;note(s,/giant/i.test(enemy.name)&&s.flags.giantFaction>=2?enemy.name+' recognizes your service to the Giants and stands aside.':enemy.name+' recognizes your evil and stands aside.');return false;}
  s.enemy={...enemy,combatDistance:1};s.returnMode='dungeon';s.mode='battle';s.flags.guarded=false;s.flags.combo=0;faceEncounterPassage(s.dungeon);note(s,enemy.name+' guards the far chamber.');return true;
 }
 
@@ -258,7 +258,7 @@ function encounter(s,boss=false,guard=false,challenged=false,provoked=false){
   const count=chance>=.91&&s.level>=8?3:2;
   enemy={...enemy,groupSize:count,memberHp:enemy.maxHp,hp:enemy.maxHp*count,maxHp:enemy.maxHp*count,gold:enemy.gold*count,xp:enemy.xp*count};
  }
- if(evilCreatureDisposition(s,enemy,{storyHostile:boss||guard||enemy.storyHostile,provoked:enemy.provoked})==='neutral'){s.flags.lastSpecies=enemy.speciesId;note(s,evilRecognitionLine(enemy));return;}
+ if(evilCreatureDisposition(s,enemy,{storyHostile:boss||guard||enemy.storyHostile,provoked:enemy.provoked})==='neutral'){s.flags.lastSpecies=enemy.speciesId;note(s,/giant/i.test(enemy.name)&&s.flags.giantFaction>=2?enemy.name+' recognizes your service to the Giants and stands aside.':evilRecognitionLine(enemy));return;}
  s.returnMode=s.mode;s.flags.guarded=false;s.flags.combo=0;s.enemy=enemy;s.flags.lastSpecies=enemy.speciesId;s.mode='battle';note(s,`${s.enemy.groupSize?s.enemy.groupSize+' × '+s.enemy.name:s.enemy.name} (level ${s.enemy.level}) bars your way. Armor: ${s.enemy.armor}. Weakness: ${s.enemy.weakness}. ${guard?(s.enemy.level===35?'Level 35 palace guard: weaker than the royal guard, but still dangerous.':'Level 50 royal brute with enchanted weapons: retreat unless well prepared.'):boss?'There will be no quiet passage.':'Fight, defend, use magic, or retreat.'}`);
 }
 function startCastleGuard(s,forced=false) {

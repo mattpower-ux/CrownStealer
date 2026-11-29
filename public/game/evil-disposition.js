@@ -14,6 +14,8 @@ export function evilFearChance(state,enemy){
 }
 
 export function evilCreatureDisposition(state,enemy,context={}){
+ if(alignmentPoints(state)<500&&named(enemy,['ogre'])&&!context.provoked)return 'neutral';
+ if((state.flags?.giantFaction||0)>=2&&named(enemy,['giant'])&&!enemy?.undead&&!named(enemy,['skeleton','zombie','wraith','ghost'])&&!context.provoked&&!context.storyHostile)return 'neutral';
  if((alignmentPoints(state)!==0&&!evilEmpowered(state))||context.provoked)return 'hostile';
  if(enemy?.animal||enemy?.alien||enemy?.human||enemy?.dwarf||enemy?.elf||named(enemy,['alien','human','dwarf','elf','beast','wolf','bear','rat','eel','crab','squid','kraken','horse','unicorn','spider','snake','boar','fox','deer','goat','dog','cat','shark','fish','bird','crow']))return 'hostile';
  if(named(enemy,['giant'])&&!enemy?.undead&&!named(enemy,['skeleton','zombie','wraith','ghost']))return 'hostile';
