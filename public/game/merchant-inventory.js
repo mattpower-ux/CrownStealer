@@ -24,8 +24,9 @@ function rareOffer(s, merchant, offer) {
 }
 
 export function stockForMerchant(s, merchant) {
-  if (!merchant || !['blacksmith', 'alchemist', 'wizard', 'gizmo', 'traveling', 'giant'].includes(merchant.merchant)) return [];
+  if (!merchant || !['blacksmith', 'alchemist', 'wizard', 'gizmo', 'traveling', 'giant', 'flame-druid'].includes(merchant.merchant)) return [];
   if(merchant.merchant==='giant')return ['giant-warhammer','giant-plate','giant-healing-potion','giant-fire-scroll','giant-magic-staff'];
+  if(merchant.merchant==='flame-druid')return ['quench-flameblade','quench-flamebow','quench-heat-armor','quench-heat-potion'];
   const base = merchantStock(s.region, s.location || 'traveling', s.level).filter(id => ['common', 'rare'].includes(TREASURE_ITEMS[id]?.rarity));
   if (['alchemist', 'traveling'].includes(merchant.merchant)) {
     base.push(...Object.values(POISON_ITEMS).filter(item => item.minRegion <= s.region).map(item => item.id));
