@@ -158,7 +158,7 @@ export function minorSites(s, {tileAt, landmarks = []}) {
       used.add(nearest);
     }
   }
-  const sites = picks.flatMap((point, i) => point && (land!=='w11'||i<13||i===18) ? [{...minorSiteDefinition('minor-' + land + '-' + i), x: point.x, y: point.y}] : []);
+  const sites = picks.flatMap((point, i) => point && (land!=='w11'||i<12||i===18) ? [{...minorSiteDefinition('minor-' + land + '-' + i), x: point.x, y: point.y}] : []);
   if(land==='r0'){
     const shrine=sites.find(p=>p.id==='minor-r0-4');
     const remote=ground.filter(p=>p.x>=92&&p.x<=109&&p.y>=68&&p.y<=80&&landmarks.every(q=>Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>5)&&sites.every(q=>q===shrine||Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>(q.kind==='ruinedShrine'?16:5))).sort((a,b)=>Math.abs(a.x-102)+Math.abs(a.y-74)-Math.abs(b.x-102)-Math.abs(b.y-74))[0];

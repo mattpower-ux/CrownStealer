@@ -5,7 +5,7 @@ import {minorSiteDefinition} from '../public/game/minor-sites.js';
 import {minorGuardian} from '../public/game/minor-dungeons.js';
 import {encounterPool} from '../public/game/encounters.js';
 import {evilCreatureDisposition} from '../public/game/evil-disposition.js';
-import {createGame} from '../public/game/engine.js';
+import {createGame,minorSiteList,shipyardList} from '../public/game/engine.js';
 import {TOWNS,SIDE_QUESTS} from '../public/game/content.js';
 import {merchantFor} from '../public/game/merchant-catalog.js';
 import {stockForMerchant} from '../public/game/merchant-inventory.js';
@@ -17,6 +17,10 @@ test('the former Silent Expanse is Titanius with Ogre caves and two Giant towns'
  assert.equal(AREAS.find(a=>a.id==='wild-11').name,'Titanius');
  const s=createGame();s.region=3;s.exploration={area:'wild-11'};
  const sites=areaSites(s);
+ const ordinary=createGame();ordinary.region=3;ordinary.exploration={area:'wild-10'};
+ const ordinaryCount=areaSites(ordinary).length+minorSiteList(ordinary).length+shipyardList(ordinary).length;
+ const titaniusCount=sites.length+minorSiteList(s).length+shipyardList(s).length;
+ assert.equal(titaniusCount,Math.floor(ordinaryCount*.7),'Titanius has thirty percent fewer locations');
  assert.deepEqual(sites.filter(p=>p.kind==='town').map(p=>p.name).sort(),['Granite Keep','Quarrytown']);
  assert.deepEqual(sites.filter(p=>p.kind==='expedition').map(p=>p.name),['Ogre Blood Cave','Ogre War Mine']);
  for(let slot=0;slot<24;slot++){
