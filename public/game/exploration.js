@@ -5,7 +5,7 @@ import {worldSize,scaleWorldPoint} from './world-size.js';
 import {boatOnlyArea,boatPassageShore,landscapeTile} from './wilderness-landscape.js';
 import {caveProfile} from './cave-profiles.js';
 import {dragonFlying} from './dragon.js';
-import {inlandWater,waterAccess} from './nautical.js';
+import {inlandWater,stoneShipOceanRoute,waterAccess} from './nautical.js';
 import {travelSteps} from './junk-loot.js';
 import {wildernessChance} from './world-clock.js';
 import {BOTTOMLESS_PIT,PIT_FLOORS} from './bottomless-pit.js';
@@ -89,6 +89,8 @@ export function explorationAction(s,a,{note,encounter,clock,pointAt,random,champ
   for(let step=0;step<steps;step++){
    const x=s.x+a.dx,y=s.y+a.dy,t=areaTile(s,x,y);
    if(s.flags.stoneShipReady&&s.flags.activeBoat==='stone'&&(t==='water'||areaTile(s,s.x,s.y)==='water')&&!(s.flags.stoneShipOarTurn=!s.flags.stoneShipOarTurn)){clock(s);note(s,'The heavy stone ship inches through the water.');return true;}
+   const oceanRoute=areaTile(s,s.x,s.y)==='water'?stoneShipOceanRoute(s,x,y,width,height,a):null;
+   if(oceanRoute){s.exploration.area=oceanRoute.area;s.region=oceanRoute.region;s.x=oceanRoute.x;s.y=oceanRoute.y;s.location=null;clock(s);note(s,'Your stone ship crosses the southern ocean and reaches the western waters of Vesper.');return true;}
    if(!dragonFlying(s)&&t==='mountain'&&!hasClimbingGear(s)){note(s,'Tough terrain. Try riding a goat, unless you have a rope and hooks?');return true;}
    if(x<1||x>width-2||y<1||y>height-2||!dragonFlying(s)&&(t==='water'&&!waterAccess(s,x,y)||t==='mountain'&&!hasClimbingGear(s))){note(s,'Find a path around the barrier.');return true;}
    const previous={mode:s.mode,region:s.region,x:s.x,y:s.y,exploration:s.exploration};

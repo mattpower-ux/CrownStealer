@@ -5,7 +5,7 @@ import {minorSiteDefinition} from '../public/game/minor-sites.js';
 import {minorGuardian} from '../public/game/minor-dungeons.js';
 import {encounterPool,buildEncounter} from '../public/game/encounters.js';
 import {evilCreatureDisposition} from '../public/game/evil-disposition.js';
-import {createGame,minorSiteList,shipyardList} from '../public/game/engine.js';
+import {act,createGame,minorSiteList,shipyardList,worldTile} from '../public/game/engine.js';
 import {TOWNS,SIDE_QUESTS} from '../public/game/content.js';
 import {merchantFor} from '../public/game/merchant-catalog.js';
 import {stockForMerchant} from '../public/game/merchant-inventory.js';
@@ -101,4 +101,13 @@ test('the Giant scroll casts a real spell and the runestaff retains its charges'
  assert.ok(staff);
  assert.equal(spellItem(staff,s)?.spell,'sledgehammer');
  assert.equal(s.wandCharges[staff],5);
+});
+
+test('the active stone ship sails south from Titanius to Vesper instead of hitting the map boundary',()=>{
+ let s=createGame();s.region=3;s.exploration={area:'wild-11',artifacts:[],home:{region:3,x:4,y:68}};s.x=68;s.y=94;
+ s.flags.stoneShipReady=true;s.flags.activeBoat='stone';s.flags.stoneShipOarTurn=true;
+ s=act(s,{type:'move',dx:0,dy:1},[],{noRandom:true});
+ assert.equal(s.exploration.area,'wild-11');
+ s=act(s,{type:'move',dx:0,dy:1},[],{noRandom:true});
+ assert.equal(s.exploration.area,null);assert.equal(s.region,3);assert.deepEqual([s.x,s.y],[14,68]);assert.equal(worldTile(s.region,s.x,s.y),'water');assert.match(s.log.at(-1),/Vesper|ocean|continent/i);
 });

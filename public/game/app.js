@@ -88,7 +88,7 @@ import {townPosition,townPlace,townPlaces,TOWN_SIZE} from './town.js';
 import {casinoName,innName,palaceName} from './town-names.js';
 import {WEAPONS,UNARMED,itemById,itemArt,isCombatWeapon,isMagicEquipment,merchantBuyPrice,weaponAccuracy} from './items.js';
 import {REGIONS,TOWNS,DUNGEONS,CHAPTERS,LORE,ENDINGS} from './content.js';
-import {createGame,createRoyalGame,act,pointAt,nextObjective,saveGame,loadGame,dungeonNavigation,dungeonName,dungeonMap,wildernessStepDelay,worldTile,xpForNextLevel,DIRS} from './engine.js';
+import {createGame,createRoyalGame,act,canCampHere,pointAt,nextObjective,saveGame,loadGame,dungeonNavigation,dungeonName,dungeonMap,wildernessStepDelay,worldTile,xpForNextLevel,DIRS} from './engine.js';
 import {undead} from './spell-items.js';
 import {render,paintMonster,paintArenaOpponentPreview,worldViewport,castleViewport,castlePointVisible,renderCastleOverview,castleGovernorPortrait,castleGuardPortrait,castleChestPortrait} from './render.js?v=20261123h';
 import {AudioDirector} from './audio.js';
@@ -231,7 +231,7 @@ let completingFlight=false,completingMultiverse=false;
 let lastTravelActivity=performance.now();
 let campSequence=false;
 function beginCamp(){
- if(campSequence||!canCamp(state))return;
+ if(campSequence||!canCampHere(state))return;
  campSequence=true;openPanel('campfire');audio.effect('campfire');
  setTimeout(()=>{campSequence=false;closePanel();dispatch({type:'setCamp',resolved:true});if(state.mode!=='battle')toast(state.log.at(-1));},4500);
 }
@@ -722,7 +722,7 @@ function update(){const enteredMultiverse=atMultiverseTube(state)&&!multiverseAp
  if(nearRedGlobe(state))$('actions').insertAdjacentHTML('beforeend','<button data-panel="redGlobe">Examine the red globe</button>');
  if(state.mode==='world'&&state.bag.includes(SILVER_ACORN.id)&&!['water','mountain'].includes(worldTile(state.region,state.x,state.y)))$('actions').insertAdjacentHTML('beforeend',button('Plant Silver Acorn',{type:'plantAcorn'}));
  if(atSilverTree(state))$('actions').insertAdjacentHTML('beforeend',button('Ask the tree for healing',{type:'askSilverTree'}));
- if(canCamp(state))$('actions').insertAdjacentHTML('beforeend',button(state.flags.guardedSleep?'Set up Camp · Guarded':'Set up Camp',{type:'setCamp'}));
+ if(canCampHere(state))$('actions').insertAdjacentHTML('beforeend',button(state.flags.guardedSleep?'Set up Camp · Guarded':'Set up Camp',{type:'setCamp'}));
  if(canSpeakToPeebles(state))$('actions').insertAdjacentHTML('afterbegin','<button class="primary" data-panel="peebles">Speak to Professor Peebles</button>'+(state.flags.peeblesSurrender?'':button('Attack Professor Peebles',{type:'attack'})));
  if(peeblesTravelsWith(state)&&['world','town','dungeon'].includes(state.mode))$('actions').insertAdjacentHTML('beforeend','<button data-panel="peeblesCompanion">Professor Peebles</button>');
  if(atLeperColony(state))$('actions').insertAdjacentHTML('afterbegin',button('Enter Leper Colony',{type:'enter'},'primary'));

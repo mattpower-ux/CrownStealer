@@ -19,20 +19,20 @@ export const previewDestinations=[
  ...REGIONS.map((r,i)=>({id:'land:'+i,name:r.name,region:i})),
  ...TOWNS.map(t=>({id:'town:'+t.id,name:t.name,region:t.region})),
  ...DUNGEONS.map((d,i)=>({id:'dungeon:'+i,name:d.name,region:d.region,floors:dungeonFloors({index:i})})),
- {id:'ship',name:'Alien Spacecraft · Command Deck',region:0,floors:1},
+ {id:'ship',name:'Alien Spacecraft · Command Deck',region:0,floors:1,special:true},
  ...AREAS.filter(a=>a.kind==='planet').flatMap(a=>[{id:'area:'+a.id,name:a.name,region:a.region},...Array.from({length:3},(_,i)=>({id:'expedition:'+a.id+'-cave-'+i,name:a.name+' · '+['Prism Vault','Spore Catacombs','Echo Laboratory'][i],region:a.region,floors:3}))]),
  {id:'firedrak',name:'Firedrak Mountain',region:1,floors:10},
  {id:'elf',name:'Abandoned Elven Village',region:0,floors:4},
- {id:'story:beaver-household',name:'Beaver Household · Timbertooth Lodge',region:0,story:'minor-w1-4'},
- {id:'royal-dungeon',name:'Royal Dungeon · Bellwether castle ladder',region:0},
- {id:'cell',name:'Story prison cell · hidden sewer escape',region:0,floors:1},
- {id:'sewer',name:'Royal sewers',region:0,floors:1}
+ {id:'story:beaver-household',name:'Beaver Household · Timbertooth Lodge',region:0,story:'minor-w1-4',special:true},
+ {id:'royal-dungeon',name:'Royal Dungeon · Bellwether castle ladder',region:0,special:true},
+ {id:'cell',name:'Story prison cell · hidden sewer escape',region:0,floors:1,special:true},
+ {id:'sewer',name:'Royal sewers',region:0,floors:1,special:true}
 ];
 export function previewCharacter(){const s=createGame('Preview adventurer');s.level=12;s.maxHp=s.hp=234;s.gold=5000;return s;}
 function clearEncounter(s){delete s.flags.halChallenge;delete s.flags.halOutcome;delete s.flags.dragonWatch;delete s.flags.dragonNotice;delete s.flags.dragonGreeting;if(s.spellEffects)s.spellEffects.stunnedTurns=0;for(const key of ['rescuePending','rescueMessage','boatReveal','gagReveal','gossipGuardTown'])delete s.flags[key];s.enemy=null;s.ending=null;s.pendingLoot=[];delete s.casino;delete s.flags.borderTauntPending;delete s.flags.guardTauntPending;delete s.flags.royalQuest;delete s.flags.goldLoot;return s;}
 export function previewJump(input,id,floor=1){
  const target=previewDestinations.find(d=>d.id===id);if(!target)throw Error('Choose a destination.');
- const s=clearEncounter(structuredClone(target.story?previewCharacter():input));delete s.castle;s.region=target.region;s.mode='world';s.returnMode='world';s.dungeon=null;s.location=null;s.x=23;s.y=28;
+ const s=clearEncounter(structuredClone(target.special?previewCharacter():input));delete s.castle;s.region=target.region;s.mode='world';s.returnMode='world';s.dungeon=null;s.location=null;s.x=23;s.y=28;
  if(id.startsWith('area:')){s.exploration={...(s.exploration||{artifacts:[]}),area:id.slice(5),home:{region:0,x:23,y:28}};s.x=16;s.y=21;}else if(s.exploration)s.exploration.area=null;
  if(id.startsWith('town:')){const t=TOWNS.find(t=>t.id===id.slice(5));s.mode='town';s.location=t.id;s.x=t.x;s.y=t.y;s.townPosition={x:6,y:11};}
  if(id==='royal-dungeon'){const t=TOWNS.find(t=>t.id==='bellwether');s.mode='town';s.location=t.id;s.x=t.x;s.y=t.y;s.townPosition={x:4,y:3};s.castle={...ROYAL_DUNGEON_STAIR,alarm:false};}

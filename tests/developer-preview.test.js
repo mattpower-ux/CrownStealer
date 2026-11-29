@@ -22,3 +22,10 @@ test('Royal Dungeon preview stages the Bellwether ladder rather than the story p
  const entered=loadGame(saveGame(act(s,{type:'enterRoyalDungeon'})));assert.equal(entered.dungeon.site,'royal-dungeon');assert.equal(entered.dungeon.royal,undefined);
  const legacy=previewJump(s,'cell');assert.equal(legacy.castle,undefined);assert.equal(legacy.dungeon.royal,'cell');assert.match(previewDestinations.find(d=>d.id==='cell').name,/Story prison/);
 });
+
+test('every bottom special-area shortcut resets stale preview state before jumping',()=>{
+ const stale=previewCharacter();stale.hp=1;stale.mode='battle';stale.enemy={name:'Stale enemy'};stale.log=Array(60).fill('Old preview entry');
+ for(const id of ['ship','story:beaver-household','royal-dungeon','cell','sewer']){
+  const s=loadGame(saveGame(previewJump(stale,id)));assert.equal(s.hp,234);assert.equal(s.enemy,null);assert.ok(s.log.length<60);
+ }
+});

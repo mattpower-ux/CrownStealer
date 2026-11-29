@@ -34,3 +34,53 @@ export const rowboatFootprint=size=>({
  wake:[[-87,17,-118,29],[-84,30,-111,47],[-78,42,-98,60]]
 });
 export function drawRowboat(c,x,y,size){const boat=rowboatFootprint(size);c.save();c.translate(x,y);c.scale(size/100,size/100);for(const [x1,y1,x2,y2] of boat.wake){const g=c.createLinearGradient(x1,y1,x2,y2);g.addColorStop(0,'rgba(217,246,239,.55)');g.addColorStop(1,'rgba(217,246,239,0)');c.strokeStyle=g;c.lineWidth=5;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}c.save();c.rotate(boat.hull.tilt);c.fillStyle='#3b2415';c.beginPath();c.ellipse(0,8,80,42,0,0,7);c.fill();c.strokeStyle='#edca83';c.lineWidth=5;c.stroke();c.fillStyle='#9b6538';c.beginPath();c.ellipse(0,7,70,33,0,0,7);c.fill();c.strokeStyle='#4a2c1a';c.lineWidth=3;c.stroke();c.fillStyle='#d9a95d';for(const [bx,by,bw,bh] of boat.benches){c.fillRect(bx,by,bw,bh);c.strokeStyle='#59371e';c.strokeRect(bx,by,bw,bh);}c.restore();c.strokeStyle='#e8c681';c.lineWidth=6;c.lineCap='round';for(const oar of boat.oars){c.beginPath();c.moveTo(...oar.from);c.lineTo(...oar.to);c.stroke();const [ox,oy]=oar.to;c.fillStyle='#d6b46f';c.beginPath();c.ellipse(ox,oy,10,5,Math.atan2(oy-oar.from[1],ox-oar.from[0]),0,7);c.fill();}c.restore();}
+
+export const stoneShipAtSea=(s,tile)=>s?.mode==='world'&&tile==='water'&&s.flags?.stoneShipReady===true&&s.flags?.activeBoat==='stone';
+
+export const stoneShipFootprint=size=>({
+ width:size*3,height:size*1.62,
+ hull:{cx:0,cy:10,rx:142,ry:67},deck:{cx:-5,cy:1,rx:74,ry:36},
+ frontRim:[[-112,23],[-54,48],[20,55],[89,37],[128,9]],
+ wake:[[-128,32,-170,50],[-119,49,-158,73],[-102,61,-132,90]],
+ prow:[[118,-18],[151,-7],[143,8],[119,14]],
+});
+
+export const hammerheadShipyardFootprint=size=>({
+ width:size*1.35,height:size*1.22,
+ quay:[[-64,34],[-56,-13],[48,-31],[63,27]],
+ hammerHead:[[-15,-42],[18,-49],[40,-37],[35,-23],[14,-29],[-10,-24],[-30,-31]],
+});
+
+export function stoneShipOceanRoute(s,x,y,width,height,direction={dx:0,dy:1}){
+ if(!s?.flags?.stoneShipReady||s.flags.activeBoat!=='stone'||s.exploration?.area!=='wild-11')return null;
+ if(direction.dx!==0||direction.dy<=0||y<=height-2||x<1||x>width-2)return null;
+ return {region:3,area:null,x:14,y:68};
+}
+
+export function drawStoneShip(c,x,y,size,layer='back'){
+ const ship=stoneShipFootprint(size);c.save();c.translate(x,y);c.scale(size/100,size/100);c.lineJoin='round';c.lineCap='round';
+ if(layer==='back'){
+  for(const [x1,y1,x2,y2] of ship.wake){const g=c.createLinearGradient(x1,y1,x2,y2);g.addColorStop(0,'#dff8f399');g.addColorStop(1,'#dff8f300');c.strokeStyle=g;c.lineWidth=7;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}
+  c.fillStyle='#131a1d88';c.beginPath();c.ellipse(0,34,146,48,-.08,0,Math.PI*2);c.fill();
+  const hull=c.createLinearGradient(0,-55,0,70);hull.addColorStop(0,'#a9adb0');hull.addColorStop(.42,'#686e72');hull.addColorStop(1,'#30363a');
+  c.fillStyle=hull;c.strokeStyle='#d5d0bd';c.lineWidth=5;c.beginPath();c.moveTo(-145,10);c.quadraticCurveTo(-104,-65,35,-61);c.quadraticCurveTo(119,-55,151,-6);c.quadraticCurveTo(104,67,-30,73);c.quadraticCurveTo(-119,69,-145,10);c.closePath();c.fill();c.stroke();
+  c.fillStyle='#252c2f';c.strokeStyle='#aeb3b0';c.lineWidth=4;c.beginPath();c.ellipse(ship.deck.cx,ship.deck.cy,ship.deck.rx,ship.deck.ry,-.08,0,Math.PI*2);c.fill();c.stroke();
+  c.strokeStyle='#777f82';c.lineWidth=5;for(const offset of [-104,-77,72,101]){c.beginPath();c.moveTo(offset,-35);c.lineTo(offset+8,48);c.stroke();}
+  c.strokeStyle='#d9c77f';c.lineWidth=3;c.beginPath();c.moveTo(-118,10);c.lineTo(-92,-16);c.lineTo(-66,12);c.lineTo(-40,-15);c.stroke();
+  c.fillStyle='#6f7476';c.strokeStyle='#d1c79f';c.lineWidth=3;c.beginPath();c.moveTo(...ship.prow[0]);for(const point of ship.prow.slice(1))c.lineTo(...point);c.closePath();c.fill();c.stroke();
+ }else{
+  c.strokeStyle='#d2c7a4';c.lineWidth=11;c.beginPath();c.moveTo(...ship.frontRim[0]);for(const point of ship.frontRim.slice(1))c.lineTo(...point);c.stroke();
+  c.strokeStyle='#535b5e';c.lineWidth=6;c.stroke();
+  c.fillStyle='#b7ae91';c.beginPath();c.arc(126,5,7,0,Math.PI*2);c.fill();
+ }
+ c.restore();
+}
+
+export function drawHammerheadShipyardIcon(c,x,y,size){
+ const icon=hammerheadShipyardFootprint(size);c.save();c.translate(x,y);c.scale(size/100,size/100);c.lineJoin='round';
+ c.fillStyle='#30383b';c.strokeStyle='#c1b99d';c.lineWidth=4;c.beginPath();c.moveTo(...icon.quay[0]);for(const point of icon.quay.slice(1))c.lineTo(...point);c.closePath();c.fill();c.stroke();
+ c.strokeStyle='#6f7778';c.lineWidth=3;for(let i=-38;i<=34;i+=18){c.beginPath();c.moveTo(i,-14);c.lineTo(i+5,27);c.stroke();}
+ c.fillStyle='#777e80';c.strokeStyle='#e0d49f';c.lineWidth=4;c.beginPath();c.moveTo(...icon.hammerHead[0]);for(const point of icon.hammerHead.slice(1))c.lineTo(...point);c.closePath();c.fill();c.stroke();
+ c.fillStyle='#8e9696';c.fillRect(-2,-30,10,57);c.strokeStyle='#363d40';c.strokeRect(-2,-30,10,57);
+ c.fillStyle='#252b2d';c.beginPath();c.ellipse(14,28,43,16,-.06,0,Math.PI*2);c.fill();c.strokeStyle='#c1b99d';c.stroke();c.restore();
+}

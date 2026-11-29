@@ -76,7 +76,7 @@ import {cemeteryMonsterArt,cemeterySkeletonProfile} from './dungeon-populations.
 
 import {SEWER_WALL,drawSewerChannel} from './sewer-scenery.js';
 
-import {drawFishBones,drawRowboat} from './nautical.js';
+import {drawFishBones,drawHammerheadShipyardIcon,drawRowboat,drawStoneShip,stoneShipAtSea} from './nautical.js';
 import {drawFishingCast} from './fishing-animation.js';
 import {isHauntedShipyardDungeon} from './haunted-shipyard.js';
 import {drawUnderwaterAtmosphere,drawUnderwaterGalleon,drawUnderwaterVault,underwaterGalleonVisible,underwaterWallPixel} from './underwater-render.js';
@@ -403,14 +403,17 @@ function drawWorldViewport(c,w,h,s,time=0,fx=null,reduced=false){
 
  drawMetalTrees(c,s,size,view);
  const x=(s.x+.5)*size,y=(s.y+.5)*size,inWater=map.tileAt(s.x,s.y)==='water';
- if(inWater&&(s.flags.rowboatReady||s.flags.sailboatReady||s.flags.rolandExile?.boat))drawRowboat(c,x,y,size);
+ const aboardStoneShip=stoneShipAtSea(s,map.tileAt(s.x,s.y));
+ if(aboardStoneShip)drawStoneShip(c,x,y,size,'back');
+ else if(inWater&&(s.flags.rowboatReady||s.flags.sailboatReady||s.flags.rolandExile?.boat))drawRowboat(c,x,y,size);
  const troll=s.flags.bridgeTroll;
  if(troll&&bridgeTrollArt.complete&&bridgeTrollArt.naturalWidth){
   const height=size*2.1,width=height*bridgeTrollArt.naturalWidth/bridgeTrollArt.naturalHeight;
   const tx=x+(troll.x-troll.backX)*size*.9,ty=y+(troll.y-troll.backY)*size*.9;
   c.drawImage(bridgeTrollArt,tx-width*.5,ty-height+size*.2,width,height);
  }
- drawAdventurer(c,x,y,size*(inWater?1.25:1.9));
+ drawAdventurer(c,x,y-(aboardStoneShip?size*.16:0),size*(aboardStoneShip?1.12:inWater?1.25:1.9));
+ if(aboardStoneShip)drawStoneShip(c,x,y,size,'front');
  if(fx?.kind==='fishing')drawFishingCast(c,{x,y,size,dx:fx.dx,dy:fx.dy,elapsed:Math.max(0,time-fx.start),reduced});
  if(s.flags.impaledMoves){
   c.save();
@@ -487,6 +490,9 @@ function drawMinorSites(c,s,size,view){
     break;
    case 'cemetery':
     drawCemeteryMapIcon(c,0,0,1,{stone,edge,moss});
+    break;
+   case 'shipyard':
+    drawHammerheadShipyardIcon(c,0,0,1);
     break;
    case 'ruinedEstate':
     path(c,[[-.52,.31],[-.47,-.08],[-.3,-.32],[.3,-.32],[.49,-.08],[.52,.31]],'#d9d2bd','#8f897b');
