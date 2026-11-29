@@ -1,17 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {surfaceRow} from '../public/game/perspective-texture.js';
+import * as projection from '../public/game/perspective-texture.js';
 import {dwarvenPanelSamplePosition,DWARVEN_RAY_STEP} from '../public/game/dwarven-textures.js';
 import {cemeteryPanelSamplePosition} from '../public/game/cemetery-textures.js';
 
-test('perspective floor rows use small repeated tiles anchored to world position',()=>{
+test('cemetery floor keeps its composite legible and anchored to world position',()=>{
  const dungeon={x:4.37,y:7.21,dir:1};
- const near=surfaceRow(dungeon,1600,1000,900,'floor',10);
- assert.ok(near.tileWidth<=1600*.12,'near floor tile stays at paving-stone scale');
- const moved=surfaceRow({...dungeon,y:8.6},1600,1000,900,'floor',5);
- assert.notEqual(moved.offset,near.offset,'moving in the world changes the texture origin');
- const turned=surfaceRow({...dungeon,dir:2},1600,1000,900,'floor',5);
- assert.notDeepEqual([turned.offset,turned.sourceY],[near.offset,near.sourceY]);
+ const cemetery=projection.surfaceRow(dungeon,1600,1000,900,'floor',{tilesAcross:1,tilesDeep:1,maxTileFraction:1});
+ assert.ok(cemetery.tileWidth>=1600*.75,'cemetery composite spans most of the near floor');
+ const moved=projection.surfaceRow({...dungeon,y:8.6},1600,1000,900,'floor',{tilesAcross:1,tilesDeep:1,maxTileFraction:1});
+ assert.notEqual(moved.offset,cemetery.offset,'moving in the world changes the texture origin');
+ const turned=projection.surfaceRow({...dungeon,dir:2},1600,1000,900,'floor',{tilesAcross:1,tilesDeep:1,maxTileFraction:1});
+ assert.notDeepEqual([turned.offset,turned.sourceY],[cemetery.offset,cemetery.sourceY]);
+});
+
+test('legacy texture settings remain unchanged while Bonefield is fixed first',()=>{
+ const row=projection.surfaceRow({x:4,y:7,dir:1},1600,1000,999,'floor',8);
+ assert.ok(row.tileWidth<=1600*.12);
+});
+
+test('distant perspective rows sample a broad source band to suppress moire',()=>{
+ const band=projection.textureSampleBand?.(.22,.46,1000);
+ assert.ok(band&&band.height>=200,'a large source-space jump must be averaged, not sampled from two pixels');
+ const fine=projection.textureSampleBand?.(.22,.225,1000);
+ assert.ok(fine&&fine.height>=4&&fine.height<band.height);
 });
 
 test('cemetery wall sampling stays clear of both atlas dividers',()=>{
