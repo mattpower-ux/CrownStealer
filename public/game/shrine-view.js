@@ -1,12 +1,12 @@
 import {shrineForDungeon,charityAudienceAvailable,percivalTrialQuestion,shrineAudienceAvailable,shrineLore} from './shrine-deities.js';
-export function shrinePanelMarkup(s,button,esc){
+export function shrinePanelMarkup(s,button,esc,defaceMessage=''){
  const god=shrineForDungeon(s.dungeon);if(!god)return '';
  const demand=god.id==='oozul'?'OOZUL, the DARK LORD OF ALL SEEING, DEMANDS TRIBUTE!':god.name.toUpperCase()+' AWAITS YOUR OFFERING!';
  const offering=shrineAudienceAvailable(s)?'<p class="shrine-demand" style="text-align:center;font-size:clamp(28px,3vw,44px);line-height:1.3">'+esc(demand)+'</p>'+(
   god.charity&&s.flags.charityChoice!=='donated'?'':!god.charity&&s.flags['shrineStrength:'+s.dungeon.minorId]?'<p>This shrine has granted you +1 permanent Strength.</p>':
   '<div class="shrine-offering">'+button('Offer 10 gold',{type:'shrineOffering',amount:10},'primary',s.gold<10)+'</div>'
  ):'';
- const art='<canvas id="shrine-portrait" width="640" height="280" style="position:relative;inset:auto;display:block;width:100%;height:auto;max-height:240px;object-fit:contain;pointer-events:none" role="img" aria-label="'+esc(god.name)+' carved statue on a rune-covered pedestal"></canvas>';
+ const art=(defaceMessage?'<p class="shrine-deface-result" role="status">'+esc(defaceMessage)+'</p>':'')+'<canvas id="shrine-portrait" width="640" height="280" style="position:relative;inset:auto;display:block;width:100%;height:auto;max-height:240px;object-fit:contain;pointer-events:none" role="img" aria-label="'+esc(god.name)+' carved statue on a rune-covered pedestal"></canvas>';
  const deface=button('Deface this repulsive statue.',{type:'shrineDeface'});
  if(god.id==='sseth'){
  const offered=s.flags['ssethTribute:'+s.dungeon.minorId]||[];

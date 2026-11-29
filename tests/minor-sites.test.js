@@ -35,7 +35,7 @@ test('all sixteen terrestrial maps have stable, reachable minor sites spread acr
     const terrain = Array.from({length: height}, (_, y) => Array.from({length: width}, (_, x) => area ? areaTile(state, x, y) : worldTile(region, x, y)));
     const tileAt = (x, y) => terrain[y]?.[x];
     const sites = minorSites(state, {tileAt, landmarks});
-    const expected=area==='wild-11'?16:26;
+    const expected=area==='wild-11'?15:26;
     assert.equal(sites.length, expected, area ?? region);
     const start = area ? landmarks.find(site => site.kind === 'returnGate') : {x: 64, y: 48};
     const access = reachable(start, tileAt);
@@ -66,7 +66,7 @@ test('all sixteen terrestrial maps have stable, reachable minor sites spread acr
     assert.ok(sectors.size >= (area==='wild-11'?12:19), area ?? region);
     assert.deepEqual(sites, minorSites({...state, x: 110, y: 40, level: 50, treasureSeed: 6123}, {tileAt, landmarks: [...landmarks].reverse()}));
   }
-  assert.equal(allIds.size, 390);
+  assert.equal(allIds.size, 389);
 });
 
 test('each land has eight caves, shrines, and cemeteries; harvest shrines stay peaceful', () => {

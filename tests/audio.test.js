@@ -5,6 +5,9 @@ const audio = await import('../public/game/audio.js').catch(() => ({}));
 test('combat misses use the uploaded swish recording',()=>{
  assert.equal(audio.RECORDED_EFFECTS.miss,'sfx-miss');
 });
+test('all travel footsteps use the supplied recording',()=>{
+ assert.equal(audio.RECORDED_EFFECTS.step,'sfx-footstep');
+});
 const {musicScene} = await import('../public/game/location-music.js');
 
 test('ruined shrines alone use the supplied Shrine of Dead Gods soundtrack',()=>{

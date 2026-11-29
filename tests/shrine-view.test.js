@@ -2,6 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame} from '../public/game/engine.js';
 import {shrinePanelMarkup} from '../public/game/shrine-view.js';
+
+test('a quiet defacing message remains visible within the shrine dialog',()=>{
+ const s=createGame();s.mode='dungeon';s.dungeon={site:'minor-site',minorId:'minor-r0-1',index:0,floor:0,x:7,y:8,dir:0};
+ const html=shrinePanelMarkup(s,button,esc,'You scribble gibberish on the statue. No one cares.');
+ assert.match(html,/class="shrine-deface-result" role="status">You scribble gibberish on the statue\. No one cares\./);
+});
 import {drawShrineStatue} from '../public/game/shrine-render.js';
 import {shrineForDungeon} from '../public/game/shrine-deities.js';
 const button=(label,a,style,disabled)=>'<button data-choice="'+a.choice+'" '+(disabled?'disabled':'')+'>'+label+'</button>';

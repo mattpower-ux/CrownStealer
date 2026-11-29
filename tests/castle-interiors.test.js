@@ -4,6 +4,7 @@ import {MAINLAND_TOWNS as TOWNS} from '../public/game/content.js';
 import {townPlaces, townPosition, townWalkable} from '../public/game/town.js';
 import {act, createGame, loadGame, saveGame} from '../public/game/engine.js';
 import {itemById} from '../public/game/items.js';
+import {stockForMerchant} from '../public/game/merchant-inventory.js';
 import {ATTRIBUTE_CAP, attributePointsAvailable} from '../public/game/attributes.js';
 import {DAY_MS, buffTimeLeft, gameDay} from '../public/game/world-clock.js';
 import * as castles from '../public/game/castle-interiors.js';
@@ -148,6 +149,24 @@ test('thievery begins at five percent and improves only after successful robbery
   Object.assign(s.castle, {x:next.x,y:next.y});
   castles.castleAction(s, {type:'robCastleChest', id:next.id}, options(.99));
   assert.equal(castles.castleThievery(s), 6);
+});
+
+test('thievery potion and scroll permanently increase the score and are consumed', () => {
+  let s = createGame();
+  s.bag.push('thief-s-cordial', 'scroll-of-lockcraft');
+  s = act(s, {type:'useItem', id:'thief-s-cordial'});
+  assert.equal(castles.castleThievery(s), 8);
+  assert.ok(!s.bag.includes('thief-s-cordial'));
+  s = act(s, {type:'useItem', id:'scroll-of-lockcraft'});
+  assert.equal(castles.castleThievery(s), 11);
+  assert.ok(!s.bag.includes('scroll-of-lockcraft'));
+  assert.equal(castles.castleThievery(loadGame(saveGame(s))), 11);
+});
+
+test('thievery consumables appear in established potion and scroll shops', () => {
+  const s=createGame();s.region=1;s.location='gallows-fair';
+  assert.ok(stockForMerchant(s,{id:'shop',merchant:'alchemist'}).includes('thief-s-cordial'));
+  assert.ok(stockForMerchant(s,{id:'shop',merchant:'wizard'}).includes('scroll-of-lockcraft'));
 });
 
 test('an evil thief draws every unconquered palace guard one square per turn', () => {

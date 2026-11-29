@@ -65,7 +65,7 @@ import {dungeonLadders,rememberDungeonLadder} from './dungeon-ladders.js';
 import {rememberDungeonExploration} from './dungeon-exploration.js';
 import {BOTTOMLESS_PIT,PIT_MAP_SEED,BALROG_ID,BALROG_ATTACKS,BALROG_WHIP,ROYAL_BALROG_TRIAL,pitBottomAction,pitVictory} from './bottomless-pit.js';
 import {PUTRID_PALACE,PUTRID_PALACE_SEED,WANG_ID,WANG_TRIAL_DIALOGUE,freeGalen,castGalenRing,turnInWang} from './royal-trials.js';
-import {castleChestAt,castleInteractionsAt,castleLayout,castleAction,castleFineFor,castleGuardResponse,exitCastle,validCastleState} from './castle-interiors.js';
+import {castleChestAt,castleInteractionsAt,castleLayout,castleAction,castleFineFor,castleGuardResponse,castleThievery,exitCastle,validCastleState} from './castle-interiors.js';
 import {tryChampionChallenge,arenaAction,arenaVictory,arenaDefeat,arenaStrikeTurn,arenaDefenseBonus,imprisonInArena,preserveArenaAfterTownChange,validArenaState} from './gladiator-arena.js';
 import {finishGuardConsultation} from './castle-guard-audience.js';
 import {DRAGONSTONE_CHEST_ID,ROYAL_CAMPAIGN_ENDINGS,isRoyalCampaign,royalCampaignObjective,royalCampaignTownAdmission,reportRoyalCampaign,deliverRoyalMessage,chooseRoyalCampaignEnding,royalHeroAction,dismissHeroEncounter,migrateRoyalCampaign,validRoyalCampaignState} from './royal-campaign.js';
@@ -762,6 +762,17 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
   s.bag.splice(index,1);s.pendingLoot=s.pendingLoot.filter(id=>id!==a.id||s.bag.includes(id));
   syncAttributeHealth(s,itemById);
   note(s,'Used '+item.name+'. '+name+' +'+amount+(item.rarity==='legendary'?' permanently.':' for '+item.attributeEffect.durationMinutes+' game minutes.'));
+  if(s.mode==='battle')enemyTurn(s,false,events);
+  return s;
+ }
+ if(a.type==='useItem'&&TREASURE_ITEMS[a.id]?.thieveryBoost){
+  const item=TREASURE_ITEMS[a.id],index=s.bag.indexOf(a.id);
+  if(index<0||s.mode==='ending'||s.flags.royalQuest==='opening')return s;
+  if(castleThievery(s)>=100){note(s,'Your Thievery skill is already at its maximum. You keep '+item.name+'.');return s;}
+  s.bag.splice(index,1);s.pendingLoot=s.pendingLoot.filter(id=>id!==a.id||s.bag.includes(id));
+  if(s.equippedMagic===a.id)s.equippedMagic=null;
+  s.flags.thieverySkill=Math.min(100,castleThievery(s)+item.thieveryBoost);
+  note(s,'Used '+item.name+'. Thievery is now '+s.flags.thieverySkill+'%.');
   if(s.mode==='battle')enemyTurn(s,false,events);
   return s;
  }

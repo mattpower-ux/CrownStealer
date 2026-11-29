@@ -30,8 +30,9 @@ export function stockForMerchant(s, merchant) {
   const base = merchantStock(s.region, s.location || 'traveling', s.level).filter(id => ['common', 'rare'].includes(TREASURE_ITEMS[id]?.rarity));
   if (['alchemist', 'traveling'].includes(merchant.merchant)) {
     base.push(...Object.values(POISON_ITEMS).filter(item => item.minRegion <= s.region).map(item => item.id));
+    if(s.region>=1)base.push('thief-s-cordial');
   }
-  if(['wizard','traveling'].includes(merchant.merchant))base.push('torch');
+  if(['wizard','traveling'].includes(merchant.merchant)){base.push('torch');if(s.region>=1)base.push('scroll-of-lockcraft');}
   if(merchant.merchant==='traveling')base.push('water-breathing-potion');
   const ids = merchantStockFor(merchant, [...new Set(base)], id => TREASURE_ITEMS[id] || POISON_ITEMS[id]);
   for (const offer of rareOffers) {

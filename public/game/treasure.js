@@ -50,6 +50,8 @@ export const TREASURE_ITEMS={
  [BALROG_WHIP]:{id:BALROG_WHIP,kind:'key',shape:'key',name:'Whip of the Balrog of Despair',rarity:'legendary',unique:true,notForSale:true,value:0,color:'#f28a50',description:'Proof of the Balrog’s defeat. Bring it to King Malachi at Bellwether Court.'},
 };
 Object.assign(TREASURE_ITEMS,{
+ 'thief-s-cordial':{id:'thief-s-cordial',kind:'potion',shape:'potion',name:"Thief's Cordial",rarity:'rare',tier:2,value:180,thieveryBoost:3,description:'Permanently raises your Thievery skill by 3 percentage points.'},
+ 'scroll-of-lockcraft':{id:'scroll-of-lockcraft',kind:'scroll',shape:'scroll',name:'Scroll of Lockcraft',rarity:'rare',tier:2,minLevel:1,value:200,thieveryBoost:3,description:'Permanently raises your Thievery skill by 3 percentage points.'},
  'quench-flameblade':{id:'quench-flameblade',kind:'weapon',family:'sword',shape:'sword',name:'Quench Flamebane Sword',tier:2,rarity:'rare',damage:[9,15],flameBane:8,quenchMade:true,value:240,description:'Deals 8 additional damage to imps, dragons, salamanders and Goblin Fire Shamans.'},
  'quench-flamebow':{id:'quench-flamebow',kind:'weapon',family:'bow',shape:'bow',name:'Quench Flamebane Bow',tier:2,rarity:'rare',damage:[7,13],flameBane:8,quenchMade:true,value:240,description:'Deals 8 additional damage to flame creatures.'},
  'quench-heat-armor':{id:'quench-heat-armor',kind:'armor',shape:'armor',name:'Flame Druid Heat Ward',tier:2,rarity:'rare',protection:7,resistance:'fire',resistPercent:35,quenchMade:true,value:270,description:'Blocks 35% of incoming fire damage.'},
