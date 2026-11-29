@@ -6,6 +6,7 @@ import {GROVE_ENEMIES} from './wild-sites.js';
 import {shrineForDungeon,charityPitMap} from './shrine-deities.js';
 import {estateContainers,estateDungeonMap,isPelagosEstateDungeon} from './pelagos-estates.js';
 import {BARRENS_ENEMIES} from './whispering-barrens.js';
+import {TITANIUS_UNDEAD} from './titanius.js';
 
 const guardians={
   koboldCave:{id:'grove-goblin',name:'Kobold Cave Watcher',kind:'swift',weakness:'quick strikes',art:{sheet:'monsters-grove',index:0}},
@@ -154,8 +155,9 @@ export function minorGuardian(s) {
   const shrineGuardian=shrineForDungeon(d)?.guardian;
   if(isSplitRock(d)||site?.story||!site||!site.guarded&&!shrineGuardian||d.floor!==site.floors-1)return null;
   const inhabitants=caveGuardians[site.occupant];
-  const species=inhabitants?inhabitants[site.seed%inhabitants.length]:shrineGuardian||guardians[site.kind];
-  const level=(caveGuardianLevels[site.occupant]??[2,7,13,20][site.region])+d.floor;
+  const giantGrave=site.area==='wild-11'&&site.kind==='cemetery';
+  const species=inhabitants?inhabitants[site.seed%inhabitants.length]:giantGrave?TITANIUS_UNDEAD[2+site.seed%3]:shrineGuardian||guardians[site.kind];
+  const level=giantGrave?species.level+d.floor:(caveGuardianLevels[site.occupant]??[2,7,13,20][site.region])+d.floor;
   const stats=monsterStats(species,level);
   const guardian={
     ...stats,speciesId:species.id,name:species.name,art:species.art,kind:species.kind,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {AREAS,areaSites} from '../public/game/exploration.js';
 import {minorSiteDefinition} from '../public/game/minor-sites.js';
 import {minorGuardian} from '../public/game/minor-dungeons.js';
-import {encounterPool} from '../public/game/encounters.js';
+import {encounterPool,buildEncounter} from '../public/game/encounters.js';
 import {evilCreatureDisposition} from '../public/game/evil-disposition.js';
 import {createGame,minorSiteList,shipyardList} from '../public/game/engine.js';
 import {TOWNS,SIDE_QUESTS} from '../public/game/content.js';
@@ -66,6 +66,22 @@ test('Titanius wilderness includes neutral Giants and hostile bands of Ogres',()
  s.flags.giantFaction=2;
  assert.equal(evilCreatureDisposition(s,{speciesId:'titanius-hill-giant',name:'Hill Giant'}),'neutral');
  assert.equal(evilCreatureDisposition(s,{speciesId:'titanius-hill-giant',name:'Hill Giant'},{provoked:true}),'hostile');
+});
+test('Titanius cemeteries are haunted exclusively by giant undead',()=>{
+ const s=createGame();s.region=3;s.mode='dungeon';s.exploration={area:'wild-11'};
+ s.dungeon={site:'minor-site',minorId:'minor-w11-2',index:6,floor:0,x:1,y:1,dir:0};
+ const names=encounterPool(s).map(enemy=>enemy.name);
+ assert.deepEqual(names,['Giant Skeleton','Giant Zombie','Giant Wrathtaker','Giant Soul Crusher','Giant Hammersmith']);
+ for(const roll of [0,.2,.4,.6,.8]){
+  const enemy=buildEncounter(s,roll);
+  assert.equal(enemy.undead,true);
+  assert.match(enemy.name,/Giant/);
+ }
+ const site=minorSiteDefinition(s.dungeon.minorId);
+ s.dungeon.floor=site.floors-1;
+ const guardian=minorGuardian(s);
+ assert.match(guardian.name,/Giant/);
+ assert.equal(guardian.undead,true);
 });
 
 test('the Giant scroll casts a real spell and the runestaff retains its charges',()=>{

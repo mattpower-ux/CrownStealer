@@ -7,5 +7,13 @@ export const TITANIUS_ENEMIES=[
  {id:'titanius-ogre-raider',name:'Ogre Raider',level:38,kind:'brute',weakness:'guard then counter',ogre:true},
 ];
 
+export const TITANIUS_UNDEAD=[
+ {id:'titanius-giant-skeleton',name:'Giant Skeleton',level:35,kind:'undead',undead:true,weakness:'blunt strikes'},
+ {id:'titanius-giant-zombie',name:'Giant Zombie',level:37,kind:'undead',undead:true,weakness:'fire'},
+ {id:'titanius-wrathtaker',name:'Giant Wrathtaker',level:41,kind:'spectral',undead:true,weakness:'holy magic'},
+ {id:'titanius-soul-crusher',name:'Giant Soul Crusher',level:43,kind:'undead',undead:true,weakness:'steady pressure'},
+ {id:'titanius-hammersmith',name:'Giant Hammersmith',level:45,kind:'armored',undead:true,weakness:'quick strikes'},
+];
+
 export const titaniusArea=s=>s.exploration?.area===TITANIUS_AREA;
 export const titaniusCave=d=>d?.expedition?.startsWith(TITANIUS_AREA+'-cave-');
