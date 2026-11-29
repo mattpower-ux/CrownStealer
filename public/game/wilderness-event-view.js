@@ -8,3 +8,7 @@ export function wildernessEventView(s,button){
 export function wildernessEventFeedback(beforeLog=[],afterLog=[]){
  return afterLog.slice(beforeLog.length).join(' ');
 }
+
+export function wildernessEventResultView(message,esc){
+ return '<div class="wilderness-find-result" role="status"><h3>What you found</h3><p>'+esc(message)+'</p><button type="button" class="primary" data-close-wilderness-result>Continue</button></div>';
+}
