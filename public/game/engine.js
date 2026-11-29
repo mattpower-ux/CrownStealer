@@ -946,7 +946,7 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
  const chestInView=id=>{
   const map=dungeonMap(s.dungeon),chest=dungeonChests(s,map).find(c=>c.id===id&&!c.opened);if(!chest)return null;
   const [dx,dy]=DIRS[s.dungeon.dir],rx=chest.x-s.dungeon.x,ry=chest.y-s.dungeon.y,depth=rx*dx+ry*dy,side=-rx*dy+ry*dx;
-  if(rx===0&&ry===0)return chest;
+  if(Math.abs(rx)+Math.abs(ry)<=1)return chest;
   if(depth<=0||depth>12||Math.abs(side/depth)>.65)return null;
   const distance=Math.hypot(rx,ry);for(let t=.1;t<distance;t+=.12)if(map[Math.floor(s.dungeon.y+.5+ry*t/distance)]?.[Math.floor(s.dungeon.x+.5+rx*t/distance)]===1)return null;
   return chest;
