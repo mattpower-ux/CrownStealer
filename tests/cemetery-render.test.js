@@ -48,10 +48,10 @@ test('surface cemeteries form a dense varied necropolis instead of a sparse yard
  assert.ok(structures.every(item=>item.kind!=='headstone'),'short skull-faced stones are absent');
  const faces=new Set(Array.from({length:20},(_,i)=>cemeteryFacadeKind(i,i*3,true)));
  assert.ok(faces.size>=4);
- const door=cemeteryFacadeInk('vault-door',.57,.72),rgb=door.match(/[0-9a-f]{2}/gi).map(value=>parseInt(value,16));
- assert.ok(rgb.reduce((sum,value)=>sum+value,0)<90,'vault entrance stays nearly black');
- assert.match(cemeteryFacadeInk('memorial-niche',.5,.42),/^#/);
- assert.equal(cemeteryFacadeInk('sealed-crypt',.05,.5),null,'unadorned wall areas leave the imported ivy texture visible');
+ for(const kind of ['vault-door','memorial-niche','sealed-crypt','buttressed-vault','family-chapel']){
+  assert.equal(cemeteryFacadeInk(kind,.5,.5),null,'imported ivy remains visible instead of a flat facade pattern');
+  assert.equal(cemeteryFacadeInk(kind,.02,.02),null,'flat panel borders are absent');
+ }
 });
 
 test('surface vault marble is deterministic, varied and visibly weathered',()=>{

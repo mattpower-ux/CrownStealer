@@ -31,32 +31,7 @@ export function cemeteryPropProfile(kind,seed=0){
  return {gothic:dimensional.has(kind),depth:dimensional.has(kind)?.12+(Math.abs(seed)%3)*.025:0,facets:dimensional.has(kind)?3+Math.abs(seed)%3:1};
 }
 export function cemeteryFacadeInk(kind,u,v){
- const joint=v<.035||v>.965||u<.025||u>.975||Math.abs((u*5+(Math.floor(v*7)%2)*.5)%1)<.025||Math.abs((v*7)%1)<.025;
- if(joint)return '#171c20';
- if(kind==='vault-door'){
-  const arch=Math.abs(u-.5)<.28&&v>.22&&v<.94&&(v>.43||((u-.5)/.28)**2+((v-.43)/.22)**2<1);
-  if(arch)return u%0.105<.025||Math.abs(v-.66)<.025?'#4a5358':'#090d10';
- }
- if(kind==='memorial-niche'){
-  const niche=Math.abs(u-.5)<.24&&v>.25&&v<.78;
-  if(niche)return Math.abs(u-.5)<.045&&v>.40?'#786b52':'#11171a';
-  if(v>.80&&v<.88)return '#40484a';
- }
- if(kind==='sealed-crypt'){
-  if(u>.14&&u<.86&&v>.28&&v<.82)return (u*8)%1<.08||(v*5)%1<.07?'#20262a':'#353c40';
-  if(v>.20&&v<.28)return '#4b5356';
- }
- if(kind==='buttressed-vault'){
-  if(u<.14||u>.86)return v>.12?'#242a2d':'#454d50';
-  if(Math.abs(u-.5)<.22&&v>.36)return '#090d0f';
- }
- if(kind==='family-chapel'){
-  if(v<.18+Math.abs(u-.5)*.48)return '#1a2024';
-  if(Math.abs(u-.5)<.19&&v>.42)return '#070b0d';
-  if(v>.30&&v<.38)return '#4f4b40';
- }
- const face=CEMETERY_FACADES.indexOf(kind),soot=stoneNoise(u*91,v*87,face+31)>.988,lichen=v>.68&&stoneNoise(u*43,v*39,face+23)>.94;
- return soot?'#171b1e':lichen?'#27372d':null;
+ return null;
 }
 function poly(c,points,color,stroke){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=color;c.fill();if(stroke){c.strokeStyle=stroke;c.stroke();}}
 function stroke(c,points,color,width=.015){c.strokeStyle=color;c.lineWidth=width;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();}

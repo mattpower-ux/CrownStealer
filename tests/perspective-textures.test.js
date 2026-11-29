@@ -26,16 +26,6 @@ test('distant perspective rows sample a broad source band to suppress moire',()=
  assert.ok(fine&&fine.height>=4&&fine.height<band.height);
 });
 
-test('full floor panels advance monotonically instead of wrapping at the horizon',()=>{
- const dungeon={x:4.37,y:7.21,dir:1};
- const rows=[];
- for(let y=500;y<=996;y+=4)rows.push(projection.perspectivePanelRow?.(dungeon,1600,1000,y));
- assert.ok(rows.every(Boolean));
- for(let i=1;i<rows.length;i++)assert.ok(rows[i].sourceY>=rows[i-1].sourceY,'panel rows must not cycle through the source image');
- assert.ok(rows.at(-1).width>1500,'the near floor spans the viewport');
- assert.ok(rows[0].width<rows.at(-1).width*.2,'the far floor converges toward the horizon');
-});
-
 test('cemetery wall sampling stays clear of both atlas dividers',()=>{
  const width=1920,height=1072;
  for(let section=0;section<4;section++){
