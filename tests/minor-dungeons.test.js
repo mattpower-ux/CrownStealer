@@ -187,7 +187,8 @@ test('regional caves use local inhabitants and keep regional difficulty',()=>{
  const findCaves=land=>Array.from({length:24},(_,n)=>minorSiteDefinition('minor-'+land+'-'+n)).filter(site=>site.kind==='koboldCave');
  for(const [lands,label,enemy,minimum] of [
   [['r2','w6','w7','w8'],/Goblin Dig/,/Goblin/,13],
-  [['r3','w9','w10','w11'],/Troll Cave/,/Troll/,20],
+  [['r3','w9','w10'],/Troll Cave/,/Troll/,20],
+  [['w11'],/Ogre (Bone Cave|Siege Mine|War Den)/,/Ogre/,20],
   [['w4'],/Wyrm (Hole|Nest)/,/Wyrm/,7],
  ]){
   for(const land of lands)for(const site of findCaves(land)){

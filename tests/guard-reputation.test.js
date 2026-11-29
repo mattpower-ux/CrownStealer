@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,act,saveGame,loadGame} from '../public/game/engine.js';
-import {DUNGEONS,TOWNS} from '../public/game/content.js';
+import {DUNGEONS,MAINLAND_TOWNS as TOWNS} from '../public/game/content.js';
 
 function townGame(){const s=createGame();s.mode='town';s.location='mothbridge';s.gold=1000;return s;}
 function win(s){s.enemy.hp=1;s.enemy.attack=0;s.level=100;s.rng=187441;return act(s,{type:'attack'});}

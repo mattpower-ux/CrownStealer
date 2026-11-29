@@ -4,7 +4,7 @@ import {minorSiteDefinition} from './minor-sites.js';
 function poly(c,points,fill,stroke){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.stroke();}}
 function line(c,points,color,width=.012){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=color;c.lineWidth=width;c.stroke();}
 function oval(c,x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();}
-const statueArt=Object.fromEntries(['kobold','giant','goddess','lizard','blob'].map(id=>{if(typeof Image==='undefined')return [id,null];const image=new Image();image.onload=artLoaded;image.src='/assets/shrine-'+id+'-statue.webp';return [id,image];}));
+const statueArt=Object.fromEntries(['kobold','giant','titanus','goddess','lizard','blob'].map(id=>{if(typeof Image==='undefined')return [id,null];const image=new Image();image.onload=artLoaded;image.src='/assets/shrine-'+id+'-statue.webp';return [id,image];}));
 let stonefatherMaterialActive=false;
 let tumbledMaterialActive=false;
 export const shrineMaterialRevision=3;

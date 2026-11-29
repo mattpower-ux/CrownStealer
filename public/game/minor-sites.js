@@ -39,6 +39,7 @@ export function minorSiteDefinition(id) {
   const slot = Number(suffix);
   const index = region * 2;
   const area = branch ? 'wild-' + landNumber : null;
+  if(area==='wild-11'&&slot===18)return {id,kind:'shipyard',name:'Hammerhead Shipyard',region,area,price:2200,seed:50000+ordinal*siteCount+slot};
   if (slot === siteCount) {
     return {id, kind: 'tunnel', name: 'Mountain Tunnel', floors: 1, guarded: false, treasure: true, trapped: false, index, seed: 60000 + ordinal, region, area};
   }
@@ -62,6 +63,11 @@ export function minorSiteDefinition(id) {
     region,
     area,
   };
+  if(area==='wild-11'){
+    if(kind==='cemetery')site.name=['Giant Bonefield','Hammerfall Giant Cemetery','War of Titans Graveyard'][variant%3];
+    if(kind==='koboldCave'){site.name=['Ogre Bone Cave','Ogre Siege Mine','Ogre War Den'][variant%3];site.occupant='ogre';}
+    if(shrine)site.name='Shrine of Titanus';
+  }
   const story=CAVE_STORY_BY_SITE[id];
   if(story&&kind==='koboldCave')Object.assign(site,{name:story.name,story:story.id,treasure:false,trapped:false});
   const estate=kind==='cemetery'?estateDefinitionFor(site):null;
@@ -152,7 +158,7 @@ export function minorSites(s, {tileAt, landmarks = []}) {
       used.add(nearest);
     }
   }
-  const sites = picks.flatMap((point, i) => point ? [{...minorSiteDefinition('minor-' + land + '-' + i), x: point.x, y: point.y}] : []);
+  const sites = picks.flatMap((point, i) => point && (land!=='w11'||i<13||i===18) ? [{...minorSiteDefinition('minor-' + land + '-' + i), x: point.x, y: point.y}] : []);
   if(land==='r0'){
     const shrine=sites.find(p=>p.id==='minor-r0-4');
     const remote=ground.filter(p=>p.x>=92&&p.x<=109&&p.y>=68&&p.y<=80&&landmarks.every(q=>Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>5)&&sites.every(q=>q===shrine||Math.abs(q.x-p.x)+Math.abs(q.y-p.y)>(q.kind==='ruinedShrine'?16:5))).sort((a,b)=>Math.abs(a.x-102)+Math.abs(a.y-74)-Math.abs(b.x-102)-Math.abs(b.y-74))[0];

@@ -27,7 +27,7 @@ export function atlasRegions(state) {
   const ridingDragon = mountFor(state) === MOUNTS.dragon;
   const boatReady = !!(state.flags.rowboatReady || state.flags.sailboatReady);
   return REGIONS.map(region => {
-    const towns = TOWNS.filter(town => town.region === region.id);
+    const towns = TOWNS.filter(town => town.region === region.id && !town.area);
     const dungeons = DUNGEONS.filter(dungeon => dungeon.region === region.id);
     const sideDungeons = PUTRID_PALACE.region === region.id ? [PUTRID_PALACE] : [];
     if(region.id===1&&discovered.has(1))sideDungeons.push(percivalCastleSite({...state,region:1,exploration:null}));
@@ -40,7 +40,7 @@ export function atlasRegions(state) {
       return {
         ...branch, gate, discovered: discovered.has(branch.id), open: gate.boatOnly ? ridingDragon || boatReady : canCross, current: area?.id === branch.id,
         sites: areaSites({ region: region.id, exploration: { area: branch.id } })
-          .filter(site => ['expedition', 'bottomless-pit'].includes(site.kind) || site.id === 'bottomless-pit'),
+          .filter(site => ['expedition', 'bottomless-pit', 'town'].includes(site.kind) || site.id === 'bottomless-pit'),
       };
     });
     return {
@@ -164,8 +164,8 @@ export function atlasView(state){
  const names=chartLands(state).map(land=>escape(land.name+': '+land.sites.map(site=>site.name).join(', ')));
  return `<div class="atlas-chart-heading"><span>${state.flags.previewFullMap?'THE WHOLE WORLD · CLICK TO EXPLORE':'THE KNOWN WORLD'}</span><small>Drag or scroll to explore the map</small><div class="atlas-zoom-controls" role="group" aria-label="Map zoom"><button type="button" data-atlas-zoom="out" aria-label="Zoom out">−</button><output data-atlas-zoom-level>100%</output><button type="button" data-atlas-zoom="in" aria-label="Zoom in">+</button><button type="button" data-atlas-zoom="fit">Fit</button></div></div>
  <div class="atlas-panorama" tabindex="0" role="region" aria-label="Scrollable world map">
- <canvas data-atlas-world width="${ATLAS_WIDTH}" height="${state.flags.previewFullMap?PREVIEW_ATLAS_HEIGHT:ATLAS_HEIGHT}" role="img" aria-label="World map: ${names.join(', ')}. Your position is marked with a white star."></canvas></div>
- <p class="atlas-chart-legend"><span>■ Settlement</span><span>✦ Shrine</span><span>▲ Cave</span><span>◆ Dungeon</span><span>✚ Crypt</span><span>⬡ Alien site</span><span class="atlas-player-key">✦ You are here</span></p>`;
+ <canvas data-atlas-world width="${ATLAS_WIDTH}" height="${state.flags.previewFullMap?PREVIEW_ATLAS_HEIGHT:ATLAS_HEIGHT}" role="img" aria-label="World map: ${names.join(', ')}. Your position is marked with a yellow bullseye."></canvas></div>
+ <p class="atlas-chart-legend"><span>■ Settlement</span><span>✦ Shrine</span><span>▲ Cave</span><span>◆ Dungeon</span><span>✚ Crypt</span><span>⬡ Alien site</span><span class="atlas-player-key">◎ You are here</span></p>`;
 }
 
 export function paintAtlasMaps(container,state){
@@ -228,7 +228,10 @@ export function paintAtlasMaps(container,state){
   const {x,y}=atlasPoint(here,state);
   const glow=c.createRadialGradient(x,y,2,x,y,22);glow.addColorStop(0,'#fff1bd99');glow.addColorStop(1,'#fff1bd00');
   c.fillStyle=glow;c.fillRect(x-22,y-22,44,44);
-  label('✦',x,y,26,'#fff');label('You are here',x,y-23,13,'#fff');
+  c.lineWidth=3;c.strokeStyle='#3d2900';c.fillStyle='#ffe000';c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.fill();c.stroke();
+  c.lineWidth=2;c.strokeStyle='#3d2900';c.beginPath();c.arc(x,y,8,0,Math.PI*2);c.stroke();
+  c.fillStyle='#3d2900';c.beginPath();c.arc(x,y,3.5,0,Math.PI*2);c.fill();
+  label('You are here',x,y-24,13,'#ffe000');
  }
  const pan=canvas.closest?.('.atlas-panorama')||canvas.parentElement;
  if(pan){

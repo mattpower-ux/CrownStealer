@@ -20,7 +20,7 @@ export const REGIONS = [
     id: 3, name: 'The Hollow Star of Vesper', subtitle: 'A dead sun with people still inside',
     palette: { water: '#272f55', land: '#625d7b', forest: '#434361', mountain: '#9690aa', accent: '#e6b3e4' },
     description: 'Settlements cling to the inside of a star that burned itself empty. Gravity bells keep their feet on the ground. The engineers who once sold warmth to kings now ration the last hours of their artificial dawn.'
-  }
+  },
 ];
 
 export const TOWNS = [
@@ -107,7 +107,10 @@ export const TOWNS = [
     greeting: 'Pell examines your shadow. "One person, one shadow, several unresolved obligations. Welcome. We charge nothing for emotional baggage, which has bankrupted the quay." His ledger includes ships, seasons and a column headed Unreturned Children.',
     rumor: 'Princess Bunnyfoot sent a message through the broken gate: the king has declared you either the saviour or the enemy, depending on which portrait finishes first. Brann is keeping the city gates open for civilians.',
     quest: 'Prepare the return passage and decide who gets to hold the eight relics. Pell requests a written answer, because last time somebody said trust me the local sun acquired a mortgage.'
-  }
+  },
+  {id:'minor-w4-21',name:'Quench',region:1,area:'wild-4',x:0,y:0,npc:'The Flame Druids',role:'Elven wardens of the Ashen Reach',greeting:'The Flame Druids welcome you to Quench beneath cool blue wards. They have fought the fire creatures of the Ashen Reach for generations.',rumor:'Dryadnia, Elven Sea Goddess, once ruled this scorched land. Her worshippers still keep water beneath the ash.',quest:'Help drive imps, dragons, salamanders and Goblin Fire Shamans back from the settlements.'},
+  {id:'granite-keep',name:'Granite Keep',region:3,area:'wild-11',x:7,y:17,npc:'Thane Bouldermaw',role:'Hill Giant war leader',greeting:'Granite Keep rises above you in blocks taller than houses. Thane Bouldermaw watches the Ogre front from a throne cut into the mountain. “A thousand years of war. Show us what you can do.”',rumor:'Ogre warbands raid the quarry roads for stone and iron. Giant skeletons stir where both armies buried their dead.',quest:'Help the Hill Giants defend their roads and mines to earn their trust.'},
+  {id:'quarrytown',name:'Quarrytown',region:3,area:'wild-11',x:25,y:17,npc:'Forewoman Hammerfell',role:'Hill Giant quarry master',greeting:'The tools in Quarrytown are taller than you. Forewoman Hammerfell points across a scarred valley. “The Ogres took our eastern cuts. Bring our people home.”',rumor:'Titanus carries a hammer in each hand. Every shrine on the island honors him, and every graveyard holds the fallen of the long war.',quest:'Take Giant commissions against Ogre raiders and recover lost quarry supplies.'}
 ];
 
 export const DUNGEONS = [
@@ -224,6 +227,7 @@ export const CHAPTERS = [
   }
 ];
 
+export const MAINLAND_TOWNS=TOWNS.filter(t=>!t.area);
 export const SIDE_QUESTS = [
   {
     id: 'soup-before-statues', town: 'mothbridge', title: 'Soup Before Statues', need: 'gold', target: 20, reward: 30,
@@ -401,6 +405,9 @@ export const ENDINGS = {
 Object.defineProperty(ENDINGS,'dark-victory',{value:'Percival falls. The sky darkens, the people cower, and your reign of terror passes into nightmare and legend.',enumerable:false});
 
 // Local comic work notices supplement each town's existing commissions.
+// Quench commissions reward actual victories over flame creatures.
+for(const [number,target,title] of [[1,3,'Cool the Northern Road'],[2,6,'Guard Dryadnia’s Wells'],[3,9,'Break the Fire Shamans']])SIDE_QUESTS.push({id:'quench-flame-'+number,town:'minor-w4-21',title,text:'The Flame Druids ask you to drive imps, dragons, salamanders and Goblin Fire Shamans away from Quench. Their water wards can protect the town only while travelers keep the roads and wells clear of flame creatures.',need:'flameVictory',target,reward:220+target*65,xp:40+target*10,conclusion:'The Flame Druids cool the embers you brought back from the road. Their elder thanks you for protecting Dryadnia’s wells and pays the agreed reward.'});
+for(const town of TOWNS.filter(t=>t.area==='wild-11'))SIDE_QUESTS.push({id:'ogre-front-'+town.id,town:town.id,title:'Hold the Ogre Front',text:'The Hill Giants have guarded their stone roads for a thousand years, but Ogre raiders still strike the quarry convoys. Drive back three raiders and bring word to the keep before another caravan is lost.',need:'ogreVictory',target:3,reward:650,xp:120,conclusion:'The Giants carve your name into a stone tablet beside the gate. Their war captain pays the reward and says your service will be remembered when you return to town.'});
 for(const town of TOWNS){
  const notices=[['goose','The Goose Has Unionized','The local goose has blocked the road until it receives paid holidays. Defeat three roaming pests to demonstrate that management has options.', 'victory',3,18],['boots','These Boots Were Made for Complaining','A cobbler needs a patron to fund his revolutionary squeak-proof boots. Invest ten gold. He promises to stop demonstrating them at dawn.','gold',10,24],['relic','An Objectively Important Paperweight','Bring proof of a relic. The clerk wants to know whether ancient power can hold down his tax forms in a draught.','relic',1,32]];
  for(const [tag,title,text,need,target,reward] of notices){if(SIDE_QUESTS.filter(q=>q.town===town.id).length>=3)break;SIDE_QUESTS.push({id:'odd-'+town.id+'-'+tag,town:town.id,title,text:text+' Applicants must supply their own dignity; the office lost its last shipment.',need,target,reward,xp:15+town.region*10,conclusion:'Paid in full. The clerk files your heroic achievement under Miscellaneous Nuisances. Your receipt is written on the back of an overdue royal parking ticket.'});}

@@ -2,7 +2,7 @@ import {shipyardMarkup} from './shipyard-view.js';
 import {isHauntedShipyardDungeon} from './haunted-shipyard.js';
 import {SILVER_ACORN,atSilverTree} from './silver-acorn.js';
 import {nearRedGlobe,cursedByGlobe} from './red-globe.js';
-import {evilEmpowered} from './evil-route.js';
+import {evilAppearance,evilEmpowered} from './evil-route.js';
 import {nearKerrbear,KERRBEAR_TOOTH} from './kerrbear.js';
 import {caveStoryAt,caveStoryView} from './cave-stories.js';
 import {canCamp} from './wilderness-camp.js';
@@ -87,7 +87,7 @@ import {selectOddJob,nextOddJob,oddJobsView} from './odd-jobs-view.js';
 import {townPosition,townPlace,townPlaces,TOWN_SIZE} from './town.js';
 import {WEAPONS,UNARMED,itemById,itemArt,isCombatWeapon,isMagicEquipment,merchantBuyPrice,weaponAccuracy} from './items.js';
 import {REGIONS,TOWNS,DUNGEONS,CHAPTERS,LORE,ENDINGS} from './content.js';
-import {createGame,createRoyalGame,act,pointAt,nextObjective,saveGame,loadGame,dungeonNavigation,dungeonName,dungeonMap,wildernessStepDelay,worldTile,xpForNextLevel} from './engine.js';
+import {createGame,createRoyalGame,act,pointAt,nextObjective,saveGame,loadGame,dungeonNavigation,dungeonName,dungeonMap,wildernessStepDelay,worldTile,xpForNextLevel,DIRS} from './engine.js';
 import {undead} from './spell-items.js';
 import {render,paintMonster,paintArenaOpponentPreview,worldViewport,castleViewport,castlePointVisible,renderCastleOverview,castleGovernorPortrait,castleGuardPortrait,castleChestPortrait} from './render.js?v=20261123h';
 import {AudioDirector} from './audio.js';
@@ -692,7 +692,7 @@ function update(){const enteredMultiverse=atMultiverseTube(state)&&!multiverseAp
   else if(!state.flags['palaceBan:'+p.id])$('actions').insertAdjacentHTML('afterbegin',button('Enter '+esc(p.name),{type:'enter'},'primary'));
  }
  if(state.mode==='world'&&p?.kind==='town'&&cityOf(state,p.id)?.destroyed)$('actions').innerHTML=button('Rebuild '+esc(p.name)+' · 500 gold',{type:'cityRebuild'},'primary');
- if(state.mode==='dungeon'){const chest=dungeonChests(state,dungeonMap(state.dungeon)).find(c=>c.x===state.dungeon.x&&c.y===state.dungeon.y);if(chest){const revisit=chest.opened&&(!minor||minor.treasure)&&state.openedChests.indexOf(chest.id)<(state.flags.chestVisitStart??state.openedChests.length)&&!state.flags['missedCoins:'+chest.id];$('scene-caption').textContent=chest.opened?(revisit?'Someone was here before you. They missed a few coins.':'You already opened this '+(isCemeteryDungeon(state.dungeon)?'coffin.':'chest.')):'Click the '+(isCemeteryDungeon(state.dungeon)?'coffin':'chest')+' to examine it.';if(chest.opened&&revisit)$('actions').insertAdjacentHTML('afterbegin',button('Search for missed coins',{type:'rummageChest'},'primary'));}}
+ if(state.mode==='dungeon'){const chests=dungeonChests(state,dungeonMap(state.dungeon)),chest=chests.find(c=>c.x===state.dungeon.x&&c.y===state.dungeon.y);const [dx,dy]=DIRS[state.dungeon.dir],ahead=chests.find(c=>!c.opened&&c.x===state.dungeon.x+dx&&c.y===state.dungeon.y+dy);if(ahead){$('actions').insertAdjacentHTML('afterbegin',button('Open '+(isCemeteryDungeon(state.dungeon)?'coffin':'chest'),{type:'openChest',id:ahead.id},'primary'));if(ahead.trap&&!state.flags['chestDisarmed:'+ahead.id]&&!state.flags['chestTrapSpent:'+ahead.id])$('actions').insertAdjacentHTML('afterbegin',button('Disarm trap',{type:'disarmChest',id:ahead.id}));}if(chest){const revisit=chest.opened&&(!minor||minor.treasure)&&state.openedChests.indexOf(chest.id)<(state.flags.chestVisitStart??state.openedChests.length)&&!state.flags['missedCoins:'+chest.id];$('scene-caption').textContent=chest.opened?(revisit?'Someone was here before you. They missed a few coins.':'You already opened this '+(isCemeteryDungeon(state.dungeon)?'coffin.':'chest.')):'Click the '+(isCemeteryDungeon(state.dungeon)?'coffin':'chest')+' to examine it.';if(!chest.opened){$('actions').insertAdjacentHTML('afterbegin',button('Open '+(isCemeteryDungeon(state.dungeon)?'coffin':'chest'),{type:'openChest',id:chest.id},'primary'));if(chest.trap&&!state.flags['chestDisarmed:'+chest.id]&&!state.flags['chestTrapSpent:'+chest.id])$('actions').insertAdjacentHTML('afterbegin',button('Disarm trap',{type:'disarmChest',id:chest.id}));}if(chest.opened&&revisit)$('actions').insertAdjacentHTML('afterbegin',button('Search for missed coins',{type:'rummageChest'},'primary'));}}
  if(state.mode==='battle'&&state.equipped==='holy-avenger'&&(state.enemy.boss||undead(state.enemy)))$('scene-caption').textContent+=' Your Holy Avenger glows.';
  if(state.mode==='dungeon'&&nearbyWatcher(state))$('actions').insertAdjacentHTML('beforeend','<span class="fine">Watching eyes follow you. They seem peaceful.</span>'+button('Attack the Watcher',{type:'attackWatcher'}));
  if(state.mode==='dungeon'&&!state.dungeon.charityPit){const god=shrineForDungeon(state.dungeon);if(god&&Math.abs(state.dungeon.x-(god.x??7))+Math.abs(state.dungeon.y-(god.y??8))<=2)$('actions').insertAdjacentHTML('beforeend','<button data-panel="shrine">Approach '+esc(god.name)+'</button>');}
@@ -872,7 +872,7 @@ function openPanel(name,{winkShot=false,winkResult=null}={}){if(state?.dungeon?.
   setTimeout(()=>{sceneMusic();const player=audio.backgroundPlayers?.get('/assets/percival-victory.mp3');if(player){player.loop=false;player.onended=()=>$('home').click();}},50);
  }
  if(name==='campfire'){
- $('panel-title').textContent='Campfire';body.innerHTML='<img class="campfire-art" src="/assets/camping-fire.webp" alt="Your leather boots rest beside a crackling campfire beneath dark trees"><p class="campfire-caption">The fire crackles. You settle down for the night…</p>';
+ $('panel-title').textContent='Campfire';body.innerHTML='<img class="campfire-art" src="'+(evilAppearance(state)?'/assets/camping-fire-evil.webp':'/assets/camping-fire.webp')+'" alt="Your leather boots rest beside a crackling campfire beneath dark trees"><p class="campfire-caption">The fire crackles. You settle down for the night…</p>';
  }
  if(name==='redGlobe'){
  $('panel-title').textContent='The Red Globe';body.innerHTML='<div class="red-globe-art" aria-hidden="true">🔴</div><p class="shrine-demand">'+(cursedByGlobe(state)?'The bargain is sealed. Seek the White Mountain of Purity.':state.flags.redGlobeSworn?'“Attack the next guard you meet, and I shall grant you the powers of a god!”':'A red globe rests upon the hidden altar.')+'</p><div class="panel-actions">'+(!state.flags.redGlobeSworn&&!state.flags.redGlobePurified?button('Touch the globe',{type:'touchRedGlobe'},'primary'):'')+'<button data-close-percival>Leave it</button></div>';

@@ -1,5 +1,15 @@
 import {sewerWallInk} from './sewer-scenery.js';
 import {seaweedInk} from './nautical.js';
+export function ogreHandprintInk(u,v,kind){
+ if(kind%3!==0)return null;
+ const mirror=kind%2===0?1:-1;
+ const x=(u-(kind%6===0?.48:.53))*mirror,y=v-.47;
+ const palm=(x/.125)**2+((y-.015)/.125)**2<1&&y>-.105;
+ const fingers=[[-.085,-.185],[-.028,-.225],[.032,-.215],[.09,-.165]].some(([fx,fy])=>((x-fx)/.027)**2+((y-fy)/.09)**2<1);
+ const thumb=((x+.14)/.048)**2+((y+.005)/.075)**2<1;
+ const drip=(Math.abs(x-.045)<.009&&y>.125&&y<.29)||(Math.abs(x+.075)<.006&&y>.11&&y<.205);
+ return palm||fingers||thumb||drip?(kind%2===0?'#8d1718':'#681113'):null;
+}
 export function wallDetailKind(x,y,dungeon){return Math.abs(Math.imul(x+1,17)+Math.imul(y+1,31)+dungeon*13)%23;}
 export function wallDetail(kind,u,v,time,dungeonIndex){
  if(dungeonIndex===8)return sewerWallInk(kind,u,v,time);

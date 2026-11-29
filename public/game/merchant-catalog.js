@@ -18,11 +18,14 @@ const primaryShops = {
   'last-dawn': 'blacksmith',
   'hinge-town': 'wizard',
   'noonless-quay': 'alchemist',
+  'granite-keep': 'giant',
+  quarrytown: 'giant',
 };
 const primaryNames = {
   blacksmith: 'Blacksmith',
   wizard: 'Wizard’s Scrolls & Wands',
   alchemist: 'Alchemist',
+  giant: 'Giant Market',
 };
 const gizmoShop = { id: 'gizmo', merchant: 'gizmo', name: 'Gizmos & Gadgets Emporium' };
 const specialtyShops = {
@@ -67,9 +70,10 @@ export function canMerchantSell(merchant, item) {
   if (type === 'traveling') return true;
   if (isGizmo(item)) return type === 'gizmo';
   const category = merchantCategory(item);
-  if (type === 'blacksmith') return category === 'weapons-armor';
+  if (type === 'blacksmith') return category === 'weapons-armor'&&!item.giantSized;
   if (type === 'alchemist') return category === 'potions-poisons';
   if (type === 'wizard') return category === 'magic-expendables' || category === 'specialty';
+  if (type === 'giant') return !!item.giantSized || ['potion','scroll','wand'].includes(item.kind) || item.family === 'wand' || item.shape === 'scroll';
   return false;
 }
 

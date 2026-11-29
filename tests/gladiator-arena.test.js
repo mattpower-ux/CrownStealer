@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {act, createGame, loadGame, saveGame} from '../public/game/engine.js';
-import {TOWNS} from '../public/game/content.js';
+import {MAINLAND_TOWNS as TOWNS} from '../public/game/content.js';
 import {townPlaces} from '../public/game/town.js';
 import {itemById} from '../public/game/items.js';
 import {rulerPersonality} from '../public/game/ruler-personalities.js';

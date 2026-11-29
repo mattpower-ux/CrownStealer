@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 
 test('title page refreshes the service worker cache after an update', async () => {
   const worker = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
-  assert.match(worker, /const CACHE='embers-v266';/);
+  assert.match(worker, /const CACHE='embers-v270';/);
 });
 
 test('wide title art shifts the illustration left of center', async () => {

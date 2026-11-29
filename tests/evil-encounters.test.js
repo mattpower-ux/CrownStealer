@@ -30,16 +30,15 @@ test('grave ghouls in cemetery rooms do not attack a fully evil traveler',()=>{
  assert.equal(startMinorResident(s,'move',(state,line)=>state.log.push(line)),false);
  assert.equal(s.mode,'dungeon');
 });
-test('a bridge troll lets a maximally evil traveler pass without a toll or ambush',()=>{
+test('a bridge troll appears and gives a maximally evil traveler 50 gold',()=>{
  const s=createGame();s.alignmentPoints=0;s.alignment=-100;s.flags.evilAlignmentLocked=true;
  const gold=s.gold,notes=[];startBridgeTroll(s,'r0:80:14',(_s,line)=>notes.push(line));
- assert.equal(s.flags.bridgeTroll,undefined);assert.equal(s.gold,gold);
- assert.ok(s.flags.bridgeTrollPaid.includes('r0:80:14'));
- assert.match(notes.at(-1),/waves you across/);
- const pending=createGame();pending.alignmentPoints=0;pending.alignment=-100;pending.flags.evilAlignmentLocked=true;
- pending.flags.bridgeTroll={key:'r0:80:21',x:pending.x,y:pending.y,backX:pending.x-1,backY:pending.y,toll:500};
- bridgeTrollAction(pending,{type:'bridgeTroll',choice:'sleep'},(_s,line)=>notes.push(line));
- assert.equal(pending.mode,'world');assert.equal(pending.enemy,null);
+ assert.equal(s.flags.bridgeTroll.tribute,true);assert.equal(s.gold,gold);
+ assert.match(notes.at(-1),/bows/);
+ const pending=act(s,{type:'bridgeTroll',choice:'acceptGift'});
+ assert.equal(pending.mode,'world');assert.equal(pending.enemy,null);assert.equal(pending.gold,gold+50);
+ assert.ok(pending.flags.bridgeTrollPaid.includes('r0:80:14'));
+ assert.equal(loadGame(saveGame(pending)).gold,gold+50);
 });
 test('a saved bridge troll encounter yields on reload for a maximally evil player',()=>{
  let s=createGame();s.alignmentPoints=0;s.alignment=-100;s.flags.evilAlignmentLocked=true;

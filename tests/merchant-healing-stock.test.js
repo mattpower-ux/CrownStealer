@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createGame,act,saveGame,loadGame} from '../public/game/engine.js';
 import {TREASURE_ITEMS} from '../public/game/treasure.js';
-import {TOWNS} from '../public/game/content.js';
+import {MAINLAND_TOWNS as TOWNS} from '../public/game/content.js';
 import {merchantFor} from '../public/game/merchant-catalog.js';
 import {stockForMerchant} from '../public/game/merchant-inventory.js';
 import {merchantItemRemaining} from '../public/game/merchant-supplies.js';

@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {AREAS,areaSites} from '../public/game/exploration.js';
+import {minorSiteDefinition} from '../public/game/minor-sites.js';
+import {minorGuardian} from '../public/game/minor-dungeons.js';
+import {encounterPool} from '../public/game/encounters.js';
+import {evilCreatureDisposition} from '../public/game/evil-disposition.js';
+import {createGame} from '../public/game/engine.js';
+import {TOWNS,SIDE_QUESTS} from '../public/game/content.js';
+import {merchantFor} from '../public/game/merchant-catalog.js';
+import {stockForMerchant} from '../public/game/merchant-inventory.js';
+import {TREASURE_ITEMS} from '../public/game/treasure.js';
+import {shrineForDungeon} from '../public/game/shrine-deities.js';
+
+test('the former Silent Expanse is Titanius with Ogre caves and two Giant towns',()=>{
+ assert.equal(AREAS.find(a=>a.id==='wild-11').name,'Titanius');
+ const s=createGame();s.region=3;s.exploration={area:'wild-11'};
+ const sites=areaSites(s);
+ assert.deepEqual(sites.filter(p=>p.kind==='town').map(p=>p.name).sort(),['Granite Keep','Quarrytown']);
+ assert.deepEqual(sites.filter(p=>p.kind==='expedition').map(p=>p.name),['Ogre Blood Cave','Ogre War Mine']);
+ for(let slot=0;slot<24;slot++){
+  const site=minorSiteDefinition(`minor-w11-${slot}`);
+  assert.doesNotMatch(site.name,/troll/i);
+  assert.notEqual(site.occupant,'troll');
+  if(site.kind==='koboldCave'){
+   assert.equal(site.occupant,'ogre');
+   const guard=minorGuardian({region:3,treasureSeed:99,openedChests:[],dungeon:{site:'minor-site',minorId:site.id,index:site.index,floor:site.floors-1}});
+   assert.match(guard.name,/ogre/i);
+  }
+ }
+});
+
+test('Giant settlements sell oversized gear and usable supplies',()=>{
+ for(const town of TOWNS.filter(t=>t.area==='wild-11')){
+  const merchant=merchantFor(town.id);
+  assert.equal(merchant.merchant,'giant');
+  const s=createGame();s.region=3;s.location=town.id;s.level=30;
+  const stock=stockForMerchant(s,merchant).map(id=>TREASURE_ITEMS[id]);
+  assert.ok(stock.some(i=>i.kind==='weapon'&&i.giantSized));
+  assert.ok(stock.some(i=>i.kind==='armor'&&i.giantSized));
+  assert.ok(stock.some(i=>i.kind==='potion'&&!i.giantSized));
+  assert.ok(stock.some(i=>i.kind==='scroll'&&!i.giantSized));
+  assert.ok(stock.some(i=>i.family==='wand'&&!i.giantSized));
+  assert.ok(SIDE_QUESTS.some(q=>q.town===town.id&&/ogre/i.test(q.text)));
+ }
+ const shrine=shrineForDungeon({site:'minor-site',minorId:'minor-w11-1'});
+ assert.equal(shrine?.id,'titanus');
+});
+
+test('Titanius wilderness includes neutral Giants and hostile bands of Ogres',()=>{
+ const s=createGame();s.region=3;s.exploration={area:'wild-11'};s.mode='world';
+ const pool=encounterPool(s);
+ assert.ok(pool.some(e=>/hill giant/i.test(e.name)));
+ assert.ok(pool.some(e=>/ogre/i.test(e.name)));
+ s.alignment= -100;s.alignmentPoints=0;
+ assert.equal(evilCreatureDisposition(s,{speciesId:'titanius-ogre',name:'War Ogre'}),'neutral');
+ assert.equal(evilCreatureDisposition(s,{speciesId:'titanius-hill-giant',name:'Hill Giant'}),'hostile');
+});

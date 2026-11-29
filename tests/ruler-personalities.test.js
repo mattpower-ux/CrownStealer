@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {act, createGame, loadGame, saveGame} from '../public/game/engine.js';
-import {TOWNS} from '../public/game/content.js';
+import {MAINLAND_TOWNS as TOWNS} from '../public/game/content.js';
 import {castleAction, castleInteractionActions, castleLayout} from '../public/game/castle-interiors.js';
 
 function audience(townId) {

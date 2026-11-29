@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {castleLibraryBooks} from '../public/game/castle-library.js';
 import {castleLayout} from '../public/game/castle-interiors.js';
-import {TOWNS} from '../public/game/content.js';
+import {MAINLAND_TOWNS as TOWNS} from '../public/game/content.js';
 
 test('each palace library has three distinct readable books and a factual treasure hint',()=>{
  const ids=new Set(),texts=new Set(),names=new Set();

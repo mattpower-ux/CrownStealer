@@ -12,7 +12,7 @@ const prose = (value, minimum = 12) => {
 };
 
 test('campaign publishes the complete authored collections', () => {
-  for (const [name, count] of [['REGIONS', 4], ['TOWNS', 12], ['DUNGEONS', 8], ['CHAPTERS', 20]]) {
+  for (const [name, count] of [['REGIONS', 4], ['MAINLAND_TOWNS', 12], ['DUNGEONS', 8], ['CHAPTERS', 20]]) {
     assert.ok(Array.isArray(content[name]), `${name} must be an array`);
     assert.equal(content[name].length, count, name);
   }
@@ -35,7 +35,7 @@ test('regions expose numeric ids and usable distinct terrain palettes', () => {
 
 test('all locations use unique slugs and safe noncolliding map coordinates', () => {
   assert.ok(content.TOWNS && content.DUNGEONS, 'Location collections are required');
-  const locations = [...content.TOWNS, ...content.DUNGEONS];
+  const locations = [...content.MAINLAND_TOWNS, ...content.DUNGEONS];
   assert.equal(new Set(locations.map(location => location.id)).size, locations.length);
   assert.equal(new Set(locations.map(({ region, x, y }) => `${region}:${x}:${y}`)).size, locations.length);
   for (const location of locations) {
@@ -45,15 +45,15 @@ test('all locations use unique slugs and safe noncolliding map coordinates', () 
     assert.ok(Number.isInteger(location.y) && location.y >= 12 && location.y <= 80);
   }
   for (let region = 0; region < 4; region++) {
-    assert.equal(content.TOWNS.filter(location => location.region === region).length, 3);
+    assert.equal(content.MAINLAND_TOWNS.filter(location => location.region === region).length, 3);
     assert.equal(content.DUNGEONS.filter(location => location.region === region).length, 2);
   }
 });
 
 test('towns carry individual characters and meaningful dialogue and hooks', () => {
   assert.ok(content.TOWNS);
-  assert.equal(new Set(content.TOWNS.map(town => town.npc)).size, 12);
-  for (const town of content.TOWNS) {
+  assert.equal(new Set(content.MAINLAND_TOWNS.map(town => town.npc)).size, 12);
+  for (const town of content.MAINLAND_TOWNS) {
     for (const key of ['name', 'npc', 'role']) prose(town[key], 3);
     for (const key of ['greeting', 'rumor', 'quest']) prose(town[key], 80);
   }
@@ -90,9 +90,9 @@ test('side quests reference towns, support engine need kinds, and bound rewards'
   assert.equal(new Set(content.SIDE_QUESTS.map(quest => quest.id)).size, content.SIDE_QUESTS.length);
   const towns = new Set(content.TOWNS.map(town => town.id));
   for (const quest of content.SIDE_QUESTS) {
-    assert.match(quest.id, /^[a-z]+(?:-[a-z]+)*$/);
+    assert.match(quest.id, /^[a-z]+(?:-[a-z0-9]+)*$/);
     assert.ok(towns.has(quest.town), `Unknown town ${quest.town}`);
-    assert.ok(['gold', 'victory', 'item'].includes(quest.need));
+    assert.ok(['gold', 'victory', 'item', 'ogreVictory', 'flameVictory'].includes(quest.need));
     assert.ok(Number.isSafeInteger(quest.target) && quest.target >= 1);
     if (quest.need === 'relic') assert.ok(quest.target <= content.DUNGEONS.length);
     assert.ok(Number.isSafeInteger(quest.reward) && quest.reward >= 5 && quest.reward <= 2000);

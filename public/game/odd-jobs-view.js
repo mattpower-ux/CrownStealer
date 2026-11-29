@@ -20,6 +20,8 @@ export function nextOddJob(s,id) {
 function requirement(s,job) {
  if(job.need==='gold')return {label:'Contribute to the commission',unit:'gold',amount:s.gold};
  if(job.need==='victory')return {label:'Win battles',unit:job.target===1?'victory':'victories',amount:s.flags.victories};
+ if(job.need==='ogreVictory')return {label:'Defeat Ogre raiders',unit:'Ogres',amount:s.flags.ogreVictories||0};
+ if(job.need==='flameVictory')return {label:'Defeat flame creatures',unit:'flame creatures',amount:s.flags.flameVictories||0};
  return {label:'Bring back the keepsake',unit:job.keepsakeName,amount:s.bag.filter(id=>id===job.questItem).length};
 }
 

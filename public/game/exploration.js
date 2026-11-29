@@ -11,12 +11,13 @@ import {wildernessChance} from './world-clock.js';
 import {BOTTOMLESS_PIT,PIT_FLOORS} from './bottomless-pit.js';
 import {ROLAND_ISLAND,ROLAND_LANDMARKS,rolandIslandTile} from './roadside-crypt.js';
 import {FIREHAVEN_AREA,FIREHAVEN_SITE,firehavenTerrain} from './firehaven.js';
+import {TOWNS} from './content.js';
 // Branch wilderness and orbital exploration use the existing save and combat systems.
 export const PLANETS=['Aurelia, the Glass Desert','Mycelion, the Singing Mire','Nix, the Violet Ice'];
-const names=['Briar Expanse','Crooked Fen','Whispering Barrens','Copper Wastes','Ashen Reach','Sulfur Marsh','Saltwild Coast','Drowned Heath','Pearl Badlands','Starfall Waste','Moonless Thicket','Silent Expanse'];
+const names=['Briar Expanse','Crooked Fen','Whispering Barrens','Copper Wastes','Ashen Reach','Sulfur Marsh','Saltwild Coast','Drowned Heath','Pearl Badlands','Starfall Waste','Moonless Thicket','Titanius'];
 export const AREAS=names.map((name,i)=>({id:'wild-'+i,name,region:Math.floor(i/3),kind:'wild',seed:20+i})).concat(PLANETS.map((name,i)=>({id:'planet-'+i,name,region:i+1,kind:'planet',seed:40+i})));
 export const areaFor=s=>s.exploration?.area===ROLAND_ISLAND.id?ROLAND_ISLAND:AREAS.find(a=>a.id===s.exploration?.area);
-const boatReady=s=>s.flags.rowboatReady||s.flags.sailboatReady;
+const boatReady=s=>s.flags.rowboatReady||s.flags.sailboatReady||s.flags.stoneShipReady;
 export const branchGates=region=>['north','south','west'].map((direction,i)=>{
  const area='wild-'+(region*3+i),boatOnly=boatOnlyArea(area);
  const label=boatOnly?'Sailing passage':direction[0].toUpperCase()+direction.slice(1)+' gate';
@@ -44,7 +45,7 @@ export function visitedLands(s){
 export const areaSites=s=>{
  const a=areaFor(s);if(!a)return [];
  if(a===ROLAND_ISLAND)return ROLAND_LANDMARKS;
- const sites=[{id:'return',kind:a.kind==='planet'?'landedShip':'returnGate',name:a.kind==='planet'?'Alien spacecraft':'Return to the occupied land',x:16,y:22},...Array.from({length:a.kind==='planet'?3:2},(_,i)=>({id:a.id+'-cave-'+i,kind:'expedition',name:(a.kind==='planet'?['Prism Vault','Spore Catacombs','Echo Laboratory'][i]:caveProfile(a.id+'-cave-'+i).name),x:[7,25,16][i],y:[7,7,15][i],index:a.region*2,expedition:a.id+'-cave-'+i})),...(a.kind==='wild'?[{...teleporterSite(a.region),x:19,y:17}]:[]),...(a.kind==='wild'&&Number(a.id.slice(5))<10?[{id:a.id,kind:'artifact',name:'Ancient alien monument',x:11,y:11}]:[])].map(p=>a.kind==='wild'?scaleWorldPoint(p):p);
+ const sites=[{id:'return',kind:a.kind==='planet'?'landedShip':'returnGate',name:a.kind==='planet'?'Alien spacecraft':'Return to the occupied land',x:16,y:22},...Array.from({length:a.kind==='planet'?3:2},(_,i)=>({id:a.id+'-cave-'+i,kind:'expedition',name:(a.kind==='planet'?['Prism Vault','Spore Catacombs','Echo Laboratory'][i]:caveProfile(a.id+'-cave-'+i).name),x:[7,25,16][i],y:[7,7,15][i],index:a.region*2,expedition:a.id+'-cave-'+i})),...(a.kind==='wild'?[{...teleporterSite(a.region),x:19,y:17}]:[]),...(a.kind==='wild'&&Number(a.id.slice(5))<10?[{id:a.id,kind:'artifact',name:'Ancient alien monument',x:11,y:11}]:[]),...(a.id==='wild-11'?TOWNS.filter(t=>t.area===a.id).map(t=>({id:t.id,kind:'town',name:t.name,region:t.region,x:t.x/4,y:t.y/4,greeting:t.greeting})):[])].map(p=>a.kind==='wild'?scaleWorldPoint(p):p);
  if(a.id===BOTTOMLESS_PIT.area)sites.push(BOTTOMLESS_PIT);
  if(a.id===FIREHAVEN_AREA)sites.push(FIREHAVEN_SITE);
  return sites;
@@ -87,6 +88,7 @@ export function explorationAction(s,a,{note,encounter,clock,pointAt,random,champ
   if(!steps){note(s,peeblesTravelsWith(s)?'You pause while Professor Peebles catches up.':'Your snowshoes drag away from snow.');return true;}
   for(let step=0;step<steps;step++){
    const x=s.x+a.dx,y=s.y+a.dy,t=areaTile(s,x,y);
+   if(s.flags.stoneShipReady&&s.flags.activeBoat==='stone'&&(t==='water'||areaTile(s,s.x,s.y)==='water')&&!(s.flags.stoneShipOarTurn=!s.flags.stoneShipOarTurn)){clock(s);note(s,'The heavy stone ship inches through the water.');return true;}
    if(!dragonFlying(s)&&t==='mountain'&&!hasClimbingGear(s)){note(s,'Tough terrain. Try riding a goat, unless you have a rope and hooks?');return true;}
    if(x<1||x>width-2||y<1||y>height-2||!dragonFlying(s)&&(t==='water'&&!waterAccess(s,x,y)||t==='mountain'&&!hasClimbingGear(s))){note(s,'Find a path around the barrier.');return true;}
    const previous={mode:s.mode,region:s.region,x:s.x,y:s.y,exploration:s.exploration};

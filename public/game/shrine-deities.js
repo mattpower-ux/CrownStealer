@@ -14,6 +14,7 @@ const gods=[
 export function shrineForDungeon(d){
  if(d?.site!=='minor-site')return null;
  const site=minorSiteDefinition(d.minorId);if(site?.kind!=='ruinedShrine')return null;
+ if(site.area==='wild-11')return {id:'titanus',name:'Titanus, Giant God of Hammers',form:'titanus',alignment:'neutral',runes:'Two hammers forged this island. The strong shall guard the stone.',loot:['common-lesser-healing','small-pearl'],charity:false,x:7,y:8,offerX:7,offerY:9};
  const slot=Number(site.id.split('-').at(-1));
  const chosen=gods[Math.floor(slot/3)%gods.length];
  // Oozul's cult begins in the Cinder Dominion. Former Hearthmarch blob altars

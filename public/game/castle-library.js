@@ -11,7 +11,7 @@ const hints = [
  ['Confiscated Memories','The Curator of Drownings tends the Drowned Conservatory. The Tideglass Lens is hidden in that submerged place of learning.'],
  ['The Foreman’s Last Shift','The Last Foreman commands the undead in the Clockwork Sepulchre. Defeat the necromancer to recover the Quiet Anvil.'],
  ['Every Vote is His','The Unanimous King waits within the Parliament of Ash. The Empty Crown lies at the center of his kingdom of identical delegates.'],
- ['Two Shores Without Roads','Moonless Thicket and the Silent Expanse are reached through sailing passages. Bring a boat for the first crossing; a crystal can return you to a land already visited.'],
+ ['Two Shores Without Roads','Moonless Thicket and Titanius are reached through sailing passages. Titanius is the oversized homeland of Hill Giants and Ogres, locked in a thousand-year war over stone, iron and land. Bring a boat for the first crossing; a crystal can return you to a land already visited.'],
 ];
 const recipes = [
  ['Goat Pudding','Whisk goat curds into stale gravy until the spoon stands upright. Bake until the pudding objects. Serve to someone who owes you money.'],

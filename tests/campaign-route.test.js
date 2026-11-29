@@ -7,7 +7,7 @@ import {TIME_SCALE} from '../public/game/world-clock.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame, act, loadGame, saveGame, worldTile, dungeonMap, DIRS} from '../public/game/engine.js';
-import {TOWNS, DUNGEONS, SIDE_QUESTS, ENDINGS} from '../public/game/content.js';
+import {MAINLAND_TOWNS as TOWNS, DUNGEONS, SIDE_QUESTS, ENDINGS} from '../public/game/content.js';
 import {townPlaces, townPosition, townWalkable} from '../public/game/town.js';
 import {canBuyMerchantSupply} from '../public/game/merchant-catalog.js';
 
@@ -79,7 +79,7 @@ function campaign(outlaw) {
         assert.ok(++tries <= 12, 'Route cannot progress through a wilderness interruption');
         step({type:'move',dx:x-state.x,dy:y-state.y});
         fight();
-        if (state.flags.bridgeTroll){const gold=state.gold,{toll,key}=state.flags.bridgeTroll;if(gold>=toll){step({type:'bridgeTroll',choice:'gold'});assert.equal(state.gold,gold-toll);}else{step({type:'bridgeTroll',choice:'fight'});fight();}assert.ok(state.flags.bridgeTrollPaid.includes(key));assert.equal(state.flags.bridgeTroll,undefined);}
+        if (state.flags.bridgeTroll){const gold=state.gold,{toll,key,tribute}=state.flags.bridgeTroll;if(tribute){step({type:'bridgeTroll',choice:'acceptGift'});assert.equal(state.gold,gold+50);}else if(gold>=toll){step({type:'bridgeTroll',choice:'gold'});assert.equal(state.gold,gold-toll);}else{step({type:'bridgeTroll',choice:'fight'});fight();}assert.ok(state.flags.bridgeTrollPaid.includes(key));assert.equal(state.flags.bridgeTroll,undefined);}
         if (state.flags.wildernessEvent) step({type:'wildernessChoice',choice:'leave'});
         if (state.dungeon?.site === 'roadside-crypt') step({type:'leave'});
         assert.equal(state.mode, 'world');

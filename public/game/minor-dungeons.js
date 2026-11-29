@@ -17,6 +17,7 @@ const caveGuardians={
     {id:'lizard-thegn',name:'Lizard Thegn Wagonguard',kind:'armored',weakness:'guard then counter'}],
   goblin:[{...GROVE_ENEMIES[0],name:'Goblin Digger'},GROVE_ENEMIES[1],GROVE_ENEMIES[2]],
   troll:[{id:'cave-troll',name:'Cave Troll',kind:'brute',weakness:'guard then counter',art:{sheet:'bridge-troll',index:0}}],
+  ogre:[{id:'titanius-ogre',name:'War Ogre',kind:'brute',weakness:'quick strikes',art:{sheet:'dungeon-monsters',index:9}}],
   fireImp:[{id:'firedrak-imp',name:'Fire Imp',kind:'swift',element:'fire',weakness:'quick strikes',art:{sheet:'firedrak-monsters',index:0}}],
   wyrm:[
     {...MONSTER_BY_ID['ember-drake'],name:'Coal-Eating Wyrm',element:'fire',attackType:'ranged'},
@@ -24,7 +25,7 @@ const caveGuardians={
   ],
   demon:BARRENS_ENEMIES,
 };
-const caveGuardianLevels={thegn:7,goblin:16,troll:26,fireImp:8,wyrm:10,demon:16};
+const caveGuardianLevels={thegn:7,goblin:16,troll:26,ogre:35,fireImp:8,wyrm:10,demon:16};
 const gearKinds=new Set(['weapon','armor','ring','necklace','shield','head','hands','boots']);
 
 // The waypoints double as room centers. A zero-sized room leaves a corridor bend.
@@ -163,11 +164,11 @@ export function minorGuardian(s) {
     ...(inhabitants&&species.attackType?{attackType:species.attackType}:{}),
     firstContact:true,minorGuardian:site.id,
   };
-  if(site.occupant==='troll'){
-    const groupSize=2+site.seed%2;
+  if(site.occupant==='troll'||site.occupant==='ogre'){
+    const groupSize=site.occupant==='ogre'?3+site.seed%2:2+site.seed%2;
     Object.assign(guardian,{
       groupSize,memberHp:stats.hp,hp:stats.hp*groupSize,maxHp:stats.hp*groupSize,gold:stats.gold*groupSize,xp:stats.xp*groupSize,
-      variantAssets:['/assets/cave-troll-eyepatch.webp','/assets/cave-troll-shaggy.webp','/assets/cave-troll-scarred.webp'],
+      variantAssets:site.occupant==='ogre'?['/assets/titanius-war-ogre.webp']:['/assets/cave-troll-eyepatch.webp','/assets/cave-troll-shaggy.webp','/assets/cave-troll-scarred.webp'],
     });
   }
   return guardian;

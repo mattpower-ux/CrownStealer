@@ -168,7 +168,7 @@ export function minorSiteList(s){
  if(!minorSiteCache.has(key)){
   const landmarks=area?areaSites(s):[...branchGates(s.region),teleporterSite(s.region),PUTRID_PALACE,PELAGIOS_TOWER_SITE,...WILD_SITES,...TOWNS,...DUNGEONS].filter(p=>p.region===s.region);
   const sites=minorSites(s,{tileAt:(x,y)=>area?areaTile(s,x,y):worldTile(s.region,x,y),landmarks});
-  minorSiteCache.set(key,sites.map(site=>({...site,minorKind:site.kind,kind:'minorSite'})));
+  minorSiteCache.set(key,sites.map(site=>site.id==='minor-w4-21'?{...site,name:'Quench',minorKind:site.kind,kind:'town'}:site.kind==='shipyard'?site:{...site,minorKind:site.kind,kind:'minorSite'}));
  }
  return minorSiteCache.get(key);
 }
@@ -194,7 +194,7 @@ export function shipyardList(s){
  const result=chosen?[{...chosen,id,kind:'shipyard',region:s.region,name:shipyardProfile(id).name,price:250}]:[];
  shipyardCache.set(key,result);return result;
 }
-export function pointAt(s){const tree=silverTree(s);if(tree&&tree.x===s.x&&tree.y===s.y)return tree;if(areaFor(s))return [...(twinklestarTowerSite(s)?[twinklestarTowerSite(s)]:[]),...shipyardList(s),...areaSites(s),...minorSiteList(s),...wildernessDiscoveries(s)].find(p=>p.x===s.x&&p.y===s.y);return [...(pelagiosTowerSite(s)?[pelagiosTowerSite(s)]:[]),...(percivalCastleSite(s)?[percivalCastleSite(s)]:[]),...shipyardList(s),...branchGates(s.region),teleporterSite(s.region),PUTRID_PALACE,...WILD_SITES,...TOWNS.map(p=>({...p,kind:'town'})),...DUNGEONS.map((p,index)=>({...p,index,kind:'dungeon'})),...minorSiteList(s),...wildernessDiscoveries(s)].find(p=>p.region===s.region&&p.x===s.x&&p.y===s.y);}
+export function pointAt(s){const tree=silverTree(s);if(tree&&tree.x===s.x&&tree.y===s.y)return tree;if(areaFor(s))return [...(twinklestarTowerSite(s)?[twinklestarTowerSite(s)]:[]),...shipyardList(s),...areaSites(s),...minorSiteList(s),...wildernessDiscoveries(s)].find(p=>p.x===s.x&&p.y===s.y);return [...(pelagiosTowerSite(s)?[pelagiosTowerSite(s)]:[]),...(percivalCastleSite(s)?[percivalCastleSite(s)]:[]),...shipyardList(s),...branchGates(s.region),teleporterSite(s.region),PUTRID_PALACE,...WILD_SITES,...TOWNS.filter(p=>!p.area).map(p=>({...p,kind:'town'})),...DUNGEONS.map((p,index)=>({...p,index,kind:'dungeon'})),...minorSiteList(s),...wildernessDiscoveries(s)].find(p=>p.region===s.region&&p.x===s.x&&p.y===s.y);}
 function validMinorDungeon(s){
  const d=s.dungeon,site=minorSiteDefinition(d?.minorId);
  if(d?.site!=='minor-site'||!site||site.region!==s.region||(s.exploration?.area??null)!==site.area||d.index!==site.index||d.ship||d.royal||d.expedition)return false;
@@ -212,8 +212,9 @@ function validMinorChestId(id){
 }
 function minorGuardianAt(s){
  if(startMinorResident(s,'move',note))return true;
- if(s.dungeon?.site!=='minor-site'||s.flags['minorCleared:'+s.dungeon.minorId]||Math.abs(s.dungeon.x-13)+Math.abs(s.dungeon.y-13)>1)return false;
+ if(s.dungeon?.site!=='minor-site'||s.flags['minorCleared:'+s.dungeon.minorId]||s.flags['minorSpared:'+s.dungeon.minorId]||Math.abs(s.dungeon.x-13)+Math.abs(s.dungeon.y-13)>1)return false;
  const enemy=minorGuardian(s);if(!enemy)return false;
+ if(evilCreatureDisposition(s,enemy)==='neutral'){s.flags['minorSpared:'+s.dungeon.minorId]=true;note(s,enemy.name+' recognizes your evil and stands aside.');return false;}
  s.enemy={...enemy,combatDistance:1};s.returnMode='dungeon';s.mode='battle';s.flags.guarded=false;s.flags.combo=0;faceEncounterPassage(s.dungeon);note(s,enemy.name+' guards the far chamber.');return true;
 }
 
@@ -229,6 +230,7 @@ function briarQuietStep(s){
 }
 function encounter(s,boss=false,guard=false,challenged=false,provoked=false){
  if(guard&&!challenged&&guardsFear(s)){note(s,'The guards recognize you and reluctantly back away, terrified. None dares start another fight.');return;}
+ if(!boss&&!guard&&s.mode==='world'&&s.flags.stoneShipReady&&s.flags.activeBoat==='stone'&&(areaFor(s)?areaTile(s,s.x,s.y):worldTile(s.region,s.x,s.y))==='water'){note(s,'The stone ship glides past hostile creatures. Its hull cannot be harmed.');return;}
  delete s.flags.clockStopped;
  if(s.previewRules?.noRandom&&!boss&&!guard)return;
  if(!boss&&!guard&&(s.spellEffects?.invisibleMoves>0||s.buffs?.invisibility>0||wizardInvisible(s))){note(s,'You pass unseen through the shadows.');return;}
@@ -251,7 +253,8 @@ function encounter(s,boss=false,guard=false,challenged=false,provoked=false){
   return;
  }
  if(field&&chance>=.12&&chance<.30)enemy.surprised=true;
- if(!boss&&!guard&&!atSea&&s.dungeon?.site!==BOTTOMLESS_PIT.id&&s.level>=4&&enemy.level<=s.level+2&&chance>=.80&&chance<.94){
+ if(!boss&&!guard&&s.exploration?.area==='wild-11'&&s.mode==='world'&&/ogre/i.test(enemy.speciesId||enemy.name)&&chance>=.80){const count=chance>=.94?4:3;enemy={...enemy,groupSize:count,memberHp:enemy.maxHp,hp:enemy.maxHp*count,maxHp:enemy.maxHp*count,gold:enemy.gold*count,xp:enemy.xp*count};}
+ else if(!boss&&!guard&&!atSea&&s.dungeon?.site!==BOTTOMLESS_PIT.id&&s.level>=4&&enemy.level<=s.level+2&&chance>=.80&&chance<.94){
   const count=chance>=.91&&s.level>=8?3:2;
   enemy={...enemy,groupSize:count,memberHp:enemy.maxHp,hp:enemy.maxHp*count,maxHp:enemy.maxHp*count,gold:enemy.gold*count,xp:enemy.xp*count};
  }
@@ -425,13 +428,13 @@ function recordPalaceVictory(s,count,note){
 }
 function victory(s,events=[]){delete s.weaponCoating;s.spellEffects.stunnedTurns=0;const e=s.enemy;if(!alignmentIsNeutral(s)){if(e.guard)applyAlignmentImpact(s,-100,'Killing a guard');else if(e.evil===true||e.alignment==='evil')applyAlignmentImpact(s,1,'Defeating an evil creature');}finishCaveStoryBattle(s,note);if(beginEvilTakeover(s,e,note))return;if(e.kerrbear)s.flags.kerrbearDefeated=true;if(e.androsWild)s.flags.andros=0;if(finishDruidEnemy(s,note)){
  s.xp+=e.xp;
- s.flags.victories++;
+ s.flags.victories++;if(/ogre/i.test(e.speciesId||e.name))s.flags.ogreVictories=(s.flags.ogreVictories||0)+1;if(/imp|dragon|drake|salamander|fire.shaman/i.test(e.speciesId||e.name))s.flags.flameVictories=(s.flags.flameVictories||0)+1;
  while(s.xp>=xpForNextLevel(s)){s.xp-=xpForNextLevel(s);s.level++;s.maxHp+=14;s.hp=Math.min(s.maxHp,s.hp+30);note(s,'Level '+s.level+'.');}
  return;
  }if(s.dungeon?.site===SAGE_MAZE_ID){s.mode='dungeon';s.enemy=null;note(s,'The last rat falls. The way is clear.');return;}if(finishChampionChallenge(s,true,note,events))return;if(arenaVictory(s,note,events))return;if(royalDungeonVictory(s,e,note))return;if(e.castleDuel){if(s.location!=='bellwether'){s.flags['castleGuardDefeated:'+s.location+':'+e.castleDuel]=true;recordPalaceVictory(s,1,note);}s.mode=s.returnMode;s.enemy=null;note(s,'The '+e.name+' falls.');return;}if(e.castleRoyalDefense){if(e.castleRoyalDefense==='governor')recordPalaceVictory(s,e.groupSize||1,note);s.mode=s.returnMode;s.enemy=null;note(s,e.castleRoyalDefense==='governor'?'You defeat the governor’s guards. The palace yields.':'You drive back the throne guard and escape the palace. The royal family remains protected.');exitCastle(s,true);return;}if(e.percivalGuardian!==undefined)s.flags['percivalFloorCleared'+e.percivalGuardian]=true;if(e.bridgeTrollKey){s.flags.bridgeTrollPaid??=[];if(!s.flags.bridgeTrollPaid.includes(e.bridgeTrollKey))s.flags.bridgeTrollPaid.push(e.bridgeTrollKey);}if(e.minorResident){s.flags.minorResidentsDefeated??=[];if(!s.flags.minorResidentsDefeated.includes(e.minorResident))s.flags.minorResidentsDefeated.push(e.minorResident);}if(e.minorGuardian)s.flags['minorCleared:'+e.minorGuardian]=true;if(e.cryptGuardian)s.flags['cryptCleared:'+e.cryptGuardian]=true;if(e.guard){s.flags.guardVictories=(s.flags.guardVictories||0)+1;if(s.flags.guardVictories===3)note(s,'Three guards have fallen. Word spreads: the guards are terrified and will leave you alone for the rest of your adventure.');}if(s.dungeon&&!e.guard){const job=SIDE_QUESTS.find(q=>q.questItem&&(q.keepsakeKind!=='tooth'||/dragon|drake/i.test(e.speciesId||e.name))&&!s.quests.includes(q.id)&&!s.bag.includes(q.questItem)&&TOWNS.find(t=>t.id===q.town)?.region===s.region);if(job){s.bag.push(job.questItem);s.pendingLoot.push(job.questItem);}}if(s.dungeon&&!e.boss&&!e.guard&&rand(s)<.30){
  const item=dungeonMonsterLoot(s,rand(s),rand(s));
  if(item){s.bag.push(item);s.pendingLoot.push(item);note(s,'You found '+TREASURE_ITEMS[item].name+'.');}
-}const planet=!!s.dungeon?.expedition?.startsWith('planet-');if(planet&&!e.boss){const id=alienDrop(rand(s),rand(s));if(id){s.bag.push(id);s.pendingLoot.push(id);note(s,'Alien salvage found.');}}if(!e.boss&&!e.guard){const spellLoot=randomSpellDrop(e.level||1,rand(s),rand(s));if(spellLoot){s.bag.push(spellLoot);s.pendingLoot.push(spellLoot);note(s,'You found '+SPELL_ITEMS[spellLoot].name+'.');}}if(!e.boss&&!e.guard){const prank=gagDrop(rand(s),rand(s));if(prank){s.bag.push(prank);s.pendingLoot.push(prank);note(s,'You found '+GAG_ITEMS[prank].name+'.');}}if(!e.boss&&!e.guard&&e.level<=5){const found=lowLevelLoot(e.level,rand(s),rand(s));if(found){s.bag.push(found);s.pendingLoot.push(found);note(s,'You found '+TREASURE_ITEMS[found].name+'.');}}if(e.speciesId==='ghost-dragon'){s.flags.ghostDragonDefeated=true;if(!s.flags.frostburnAwarded){s.flags.frostburnAwarded=true;s.bag.push('shield-frostburn');s.pendingLoot.push('shield-frostburn');note(s,'The dragon leaves an Epic Shield of Frostburn.');}}const attributeLoot=randomAttributeLoot(s.level,e.level||1,random(hash(s.rng+':'+s.flags.victories+':attribute-loot'))(),random(hash(s.rng+':'+s.flags.victories+':attribute-choice'))());if(attributeLoot){s.bag.push(attributeLoot);s.pendingLoot.push(attributeLoot);note(s,'You found '+TREASURE_ITEMS[attributeLoot].name+'.');}const legendaryGear=randomLegendaryGearLoot(s.level,e.level||1,random(hash(s.rng+':'+s.flags.victories+':legendary-gear'))());if(legendaryGear){s.bag.push(legendaryGear);s.pendingLoot.push(legendaryGear);note(s,'You found '+TREASURE_ITEMS[legendaryGear].name+'.');}s.gold+=e.gold;s.xp+=e.xp??(e.boss?60:20);s.flags.victories++;
+}const planet=!!s.dungeon?.expedition?.startsWith('planet-');if(planet&&!e.boss){const id=alienDrop(rand(s),rand(s));if(id){s.bag.push(id);s.pendingLoot.push(id);note(s,'Alien salvage found.');}}if(!e.boss&&!e.guard){const spellLoot=randomSpellDrop(e.level||1,rand(s),rand(s));if(spellLoot){s.bag.push(spellLoot);s.pendingLoot.push(spellLoot);note(s,'You found '+SPELL_ITEMS[spellLoot].name+'.');}}if(!e.boss&&!e.guard){const prank=gagDrop(rand(s),rand(s));if(prank){s.bag.push(prank);s.pendingLoot.push(prank);note(s,'You found '+GAG_ITEMS[prank].name+'.');}}if(!e.boss&&!e.guard&&e.level<=5){const found=lowLevelLoot(e.level,rand(s),rand(s));if(found){s.bag.push(found);s.pendingLoot.push(found);note(s,'You found '+TREASURE_ITEMS[found].name+'.');}}if(e.speciesId==='ghost-dragon'){s.flags.ghostDragonDefeated=true;if(!s.flags.frostburnAwarded){s.flags.frostburnAwarded=true;s.bag.push('shield-frostburn');s.pendingLoot.push('shield-frostburn');note(s,'The dragon leaves an Epic Shield of Frostburn.');}}const attributeLoot=randomAttributeLoot(s.level,e.level||1,random(hash(s.rng+':'+s.flags.victories+':attribute-loot'))(),random(hash(s.rng+':'+s.flags.victories+':attribute-choice'))());if(attributeLoot){s.bag.push(attributeLoot);s.pendingLoot.push(attributeLoot);note(s,'You found '+TREASURE_ITEMS[attributeLoot].name+'.');}const legendaryGear=randomLegendaryGearLoot(s.level,e.level||1,random(hash(s.rng+':'+s.flags.victories+':legendary-gear'))());if(legendaryGear){s.bag.push(legendaryGear);s.pendingLoot.push(legendaryGear);note(s,'You found '+TREASURE_ITEMS[legendaryGear].name+'.');}s.gold+=e.gold;s.xp+=e.xp??(e.boss?60:20);s.flags.victories++;if(/ogre/i.test(e.speciesId||e.name))s.flags.ogreVictories=(s.flags.ogreVictories||0)+1;if(/imp|dragon|drake|salamander|fire.shaman/i.test(e.speciesId||e.name))s.flags.flameVictories=(s.flags.flameVictories||0)+1;
  if(!e.guard&&!s.flags.climbingGearFound&&!s.bag.includes(CLIMBING_GEAR)){
   const roll=random(hash(s.treasureSeed+':climbing-gear:'+s.flags.victories))();
   const gear=climbingGearDrop(s.level,e.level,roll);
@@ -684,6 +687,7 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
 }if(s.mode==='battle'&&s.spellEffects.stunnedTurns>0&&['attack','guard','flee','useItem','alienUse','heal','eat','turnDead','switchCombatWeapon','advanceCombat','beansWait','eatBeans'].includes(a.type)){s.spellEffects.stunnedTurns--;const message='You are stunned by the codfish’s breath and lose this round. '+s.spellEffects.stunnedTurns+' stunned rounds remain.';note(s,message);events.push({kind:'stun',target:'hero',amount:0,sound:'block',message});enemyTurn(s,false,events);return s;}
  if(halAction(s,a,{random:()=>rand(s),note,victory:state=>victory(state,events),recover}))return s;
  const townTrade=['buy','buyItem','sellItem','buyMount','buyRowboat','buyCureAll'];
+ if(s.mode==='town'&&s.location==='minor-w4-21'&&alignmentPoints(s)<500&&townTrade.includes(a.type)){note(s,'The Flame Druids of Quench refuse to trade with evil travelers.');return s;}
  if(s.mode==='town'&&alignmentPoints(s)===0&&!cityOf(s)&&[...townTrade,'rest'].includes(a.type)){note(s,a.type==='rest'?'The innkeeper shuts the door. No bed for you in a town you do not rule.':'The merchant sees your evil horns and refuses to buy or sell in a town you do not rule.');return s;}
  if(cursedByGlobe(s)&&(['gamble'].includes(a.type)||a.type?.startsWith('casino')||townTrade.includes(a.type)&&!(s.mode==='town'&&cityOf(s)))){note(s,'Your devil horns betray the curse. Merchants and gambling houses shun you. Seek the White Mountain of Purity in the far north.');return s;}
  if(gagActive(s,'helium')&&(['talk','gossipBegin','gossipNext','gossipGuardPay','payGovernor','buy','buyItem','sellItem','rest','pardon','quest','gamble','buyCureAll'].includes(a.type)||a.type?.startsWith('city'))){note(s,HELIUM_REFUSAL);return s;}
@@ -876,6 +880,14 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
   s.gold-=yard.price;s.flags.rowboatReady=true;
   note(s,'Your rowboat is ready. Walk into the water to launch; step onto land to disembark.');return s;
  }
+ if(a.type==='buyStoneShip'){
+  const yard=s.mode==='world'?pointAt(s):null;
+  if(yard?.id!=='minor-w11-18')return s;
+  if(s.flags.stoneShipReady){note(s,'Your stone ship already waits at the water.');return s;}
+  if(s.gold<yard.price){note(s,'The masons ask '+yard.price+' gold for a stone ship.');return s;}
+  s.gold-=yard.price;s.flags.stoneShipReady=true;s.flags.activeBoat='stone';
+  note(s,'Your indestructible stone ship is ready. At sea it moves one square every two turns, and hostile creatures cannot board or harm it.');return s;
+ }
  if(a.type==='buyShipyardWaterBreathing'){
   const yard=s.mode==='world'?pointAt(s):null;
   if(yard?.id!==HAUNTED_SHIPYARD_ID)return s;
@@ -902,6 +914,10 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
   if(site.minorKind==='koboldCave'&&!site.occupant)note(s,'It smells like wet dog in here.');
   return s;
  }
+ if(a.type==='enter'&&s.mode==='world'&&areaFor(s)&&TOWNS.some(t=>t.area===areaFor(s).id&&t.id===pointAt(s)?.id)){
+  const town=TOWNS.find(t=>t.id===pointAt(s).id);
+  s.mode=s.returnMode='town';s.location=town.id;s.townPosition={x:6,y:11};note(s,town.greeting);return s;
+ }
  if(explorationAction(s,a,{note,encounter,clock,pointAt,briarQuietStep,random:()=>rand(s),championChallenge:tryChampionChallenge,bridgeStep:(s,previous)=>!dragonFlying(s)&&maybeBridgeTroll(s,previous,(x,y)=>areaTile(s,x,y),note)}))return s;
  if(a.type==='attackBorderGuards'){const gate=pointAt(s);if(s.mode!=='world'||!s.flags.borderTauntPending||!gate||!['gate','branchGate'].includes(gate.kind)||s.flags['gateAccess:'+gate.id]||s.flags['gateChallengeWon:'+gate.id]||s.flags.royalHero)return s;delete s.flags.borderTauntPending;s.flags.gateAttemptWins=0;s.flags.gateAttemptId=gate.id;startGateGuard(s,gate.id);return s;}
  if(a.type==='acknowledgeBorder'){delete s.flags.borderTauntPending;return s;}
@@ -920,10 +936,10 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
   if(!chest||chest.opened)return false;
   if(!s.previewRules?.noEncounters&&(sewerGuardian(s)||roadsideGuardian(s)||minorGuardianAt(s)||startMinorResident(s,'theft',note)))return true;
   s.openedChests??=[];s.openedChests.push(chest.id);delete s.flags.pendingChestLock;
-  if(chest.trap){
-   const chance=Math.min(.95,effectiveAttributes(s,itemById).dexterity/100+rareGearEffect(s,'disarmBonus'));
-   if(rand(s)<chance)note(s,'You find and disarm a hidden trap before opening the chest.');
-   else{const damage=5+s.region*5+Math.floor(rand(s)*11);s.hp=Math.max(0,s.hp-damage);note(s,'A hidden trap springs! You take '+damage+' damage.');if(!s.hp){recover(s,events);return true;}}
+  if(chest.trap&&!s.flags['chestDisarmed:'+chest.id]&&!s.flags['chestTrapSpent:'+chest.id]){
+   const damage=5+s.region*5+(s.dungeon.floor||0)*2+(chest.rarity==='legendary'?20:chest.rarity==='epic'?10:0)+Math.floor(rand(s)*11);
+   s.flags['chestTrapSpent:'+chest.id]=true;s.hp=Math.max(0,s.hp-damage);
+   note(s,'The chest trap springs! You take '+damage+' damage.');if(!s.hp){recover(s,events);return true;}
   }
   const loot=[...(chest.items||[chest.item].filter(Boolean))];if(hash(chest.id+':torches')%3===0)loot.push('torch','torch','torch');s.bag.push(...loot);s.pendingLoot.push(...loot);if(loot.includes('arrows-of-truth')&&s.flags.truthArrows===undefined)s.flags.truthArrows=12;s.gold+=chest.gold;if(chest.id===DRAGONSTONE_CHEST_ID)note(s,'You recover the Dragonstone from the lowest level of Mount Firedrake.');else note(s,`${isCemeteryDungeon(s.dungeon)?'Coffin':'Chest'} opened: ${[...loot.map(id=>itemById(id).name),chest.gold+' gold'].join(' and ')}.`);return true;
  };
@@ -935,8 +951,17 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
   const distance=Math.hypot(rx,ry);for(let t=.1;t<distance;t+=.12)if(map[Math.floor(s.dungeon.y+.5+ry*t/distance)]?.[Math.floor(s.dungeon.x+.5+rx*t/distance)]===1)return null;
   return chest;
  };
+ if(a.type==='disarmChest'&&s.mode==='dungeon'){
+  const chest=chestInView(a.id);
+  if(!chest||Math.abs(chest.x-s.dungeon.x)+Math.abs(chest.y-s.dungeon.y)>1){note(s,'Stand one square from the chest to disarm its trap.');return s;}
+  if(!chest.trap||s.flags['chestDisarmed:'+chest.id]||s.flags['chestTrapSpent:'+chest.id]){note(s,'There is no active trap on this chest.');return s;}
+  const chance=Math.min(.95,effectiveAttributes(s,itemById).dexterity/100+rareGearEffect(s,'disarmBonus'));
+  if(rand(s)<chance){s.flags['chestDisarmed:'+chest.id]=true;note(s,'You carefully disarm the chest trap.');}
+  else{const damage=5+s.region*5+(s.dungeon.floor||0)*2+(chest.rarity==='legendary'?20:chest.rarity==='epic'?10:0)+Math.floor(rand(s)*11);s.flags['chestTrapSpent:'+chest.id]=true;s.hp=Math.max(0,s.hp-damage);note(s,'The trap springs as you try to disarm it! You take '+damage+' damage.');if(!s.hp)recover(s,events);}
+  return s;
+ }
  if(a.type==='inspectChest'&&s.mode==='dungeon'){
-  const chest=chestInView(a.id);if(!chest)return s;
+  const chest=chestInView(a.id);if(!chest||Math.abs(chest.x-s.dungeon.x)+Math.abs(chest.y-s.dungeon.y)>1){note(s,'Stand one square from the chest to open it.');return s;}
   if(chest.locked&&!s.flags['chestUnlocked:'+chest.id]){s.flags.pendingChestLock=chest.id;note(s,'The chest is locked. PICK LOCK?');return s;}
   openDungeonChest(chest);return s;
  }
@@ -950,7 +975,7 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
   if(!s.hp)recover(s,events);return s;
  }
  if(a.type==='cancelChestLock'){delete s.flags.pendingChestLock;return s;}
- if(a.type==='openChest'&&s.mode==='dungeon'){const chest=dungeonChests(s,dungeonMap(s.dungeon)).find(c=>c.x===s.dungeon.x&&c.y===s.dungeon.y&&!c.opened);if(!chest){note(s,'Stand on an unopened '+(isCemeteryDungeon(s.dungeon)?'coffin':'chest')+' to search it.');return s;}openDungeonChest(chest);return s;}
+ if(a.type==='openChest'&&s.mode==='dungeon'){const chest=a.id?chestInView(a.id):dungeonChests(s,dungeonMap(s.dungeon)).find(c=>c.x===s.dungeon.x&&c.y===s.dungeon.y&&!c.opened);if(!chest||Math.abs(chest.x-s.dungeon.x)+Math.abs(chest.y-s.dungeon.y)>1){note(s,'Stand one square from an unopened '+(isCemeteryDungeon(s.dungeon)?'coffin':'chest')+' to search it.');return s;}if(!s.previewRules?.noEncounters&&(sewerGuardian(s)||roadsideGuardian(s)||minorGuardianAt(s)||startMinorResident(s,'theft',note)))return s;if(chest.locked&&!s.flags['chestUnlocked:'+chest.id]){s.flags.pendingChestLock=chest.id;note(s,'The chest is locked. PICK LOCK?');return s;}openDungeonChest(chest);return s;}
  if(a.type==='eat'){if(s.meals<1||s.mode==='ending')return s;s.meals--;s.buffs??={};s.buffs.meal=6;setTimedBuff(s,'meal',30);note(s,'A hearty meal grants +4 damage for 30 game minutes. Eating again refreshes the effect.');if(s.mode==='battle')enemyTurn(s,false,events);return s;}
  if(a.type==='pepper'){if(s.mode!=='battle'||s.enemy.speciesId!=='haghilda'||s.enemy.peppered||!s.bag.includes('holy-pepper-grenade'))return s;s.bag.splice(s.bag.indexOf('holy-pepper-grenade'),1);s.pendingLoot=s.pendingLoot.filter(id=>id!=='holy-pepper-grenade');s.enemy.peppered=true;s.enemy.firstContact=false;note(s,'The Holy Pepper Grenade bursts! Haghilda sneezes violently. Her toxic snot damage is reduced by 50% for this battle.');events.push({kind:'magic',target:'enemy',amount:0,sound:'magic'});enemyTurn(s,false,events);return s;}
   if(a.type==='useItem'&&['scroll-vomit','scroll-find-secrets'].includes(a.id)){const i=s.bag.indexOf(a.id);if(i<0||s.mode==='ending'||s.flags.royalQuest==='opening')return s;if(a.id==='scroll-find-secrets'){if(s.mode!=='dungeon'){note(s,'Read this scroll while exploring a dungeon.');return s;}const room=secretAlcove(s.dungeon,dungeonMap(s.dungeon),{state:s});if(!room||s.dungeon.secretRoom){note(s,'No undiscovered secret doors on this level. You keep the scroll.');return s;}revealSecretRoom(s,room);note(s,'A secret door swings open! A hidden potion alcove is revealed at ('+room.x+', '+room.y+').');}else{s.hp=Math.max(0,s.hp-20);s.flags.poisoned=false;s.buffs.poison=0;events.push({kind:'hit',target:'hero',amount:20,hpAfter:s.hp,sound:'vomit'});note(s,'You vomit spectacularly. You lose 20 health, but the poison is purged.');}s.bag.splice(i,1);s.pendingLoot=s.pendingLoot.filter(id=>id!==a.id||s.bag.includes(id));if(s.hp<=0)recover(s,events);else if(s.mode==='battle')enemyTurn(s,false,events);return s;}
@@ -1059,7 +1084,7 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
   return s;
  }
  if(a.type==='sageRemoveHelm'){if(s.mode==='town'&&s.location==='mothbridge'&&!s.castle&&townPlace(s)?.id==='fortune'&&s.equippedHead==='helm-thinkiness'){s.equippedHead=null;s.flags.sageWonkOffer=true;note(s,'The Sage of Wonk taps your helmet with a spoon. It pops free! The Helm of Thinkiness is back in your bag. No payment needed.');}return s;}
- if(a.type==='equip'){const item=itemById(a.id,s);if(item?.kind==='head'&&itemById(s.equippedHead,s)?.cursed&&s.equippedHead!==a.id){note(s,'The cursed Helm of Thinkiness refuses to budge. Visit the Sage of Wonk in Mothbridge.');return s;}if(s.mode==='battle'||!s.bag?.includes(a.id)||!gearKey(item?.kind))return s;const slot=item.kind==='ring'?(a.slot==='ring'||a.slot==='ring2'?a.slot:!s.equippedRing?'ring':!s.equippedRing2?'ring2':'ring'):item.kind,key=gearKey(slot);if(item.kind==='ring'){const other=slot==='ring'?'equippedRing2':'equippedRing';if(s[other]===a.id&&s.bag.filter(id=>id===a.id).length<2)s[other]=null;}s[key]=a.id;note(s,`Equipped ${item.name}.`);return s;}
+ if(a.type==='equip'){const item=itemById(a.id,s);if(item?.giantSized){note(s,'This Giant gear is too large for you to equip.');return s;}if(item?.kind==='head'&&itemById(s.equippedHead,s)?.cursed&&s.equippedHead!==a.id){note(s,'The cursed Helm of Thinkiness refuses to budge. Visit the Sage of Wonk in Mothbridge.');return s;}if(s.mode==='battle'||!s.bag?.includes(a.id)||!gearKey(item?.kind))return s;const slot=item.kind==='ring'?(a.slot==='ring'||a.slot==='ring2'?a.slot:!s.equippedRing?'ring':!s.equippedRing2?'ring2':'ring'):item.kind,key=gearKey(slot);if(item.kind==='ring'){const other=slot==='ring'?'equippedRing2':'equippedRing';if(s[other]===a.id&&s.bag.filter(id=>id===a.id).length<2)s[other]=null;}s[key]=a.id;note(s,`Equipped ${item.name}.`);return s;}
  if(a.type==='unequip'){const key=gearKey(a.slot);if(key&&itemById(s[key],s)?.cursed){note(s,'The cursed Helm of Thinkiness refuses to budge. Visit the Sage of Wonk in Mothbridge.');return s;}if(key&&s.mode!=='battle'&&s[key]){note(s,`You put ${itemById(s[key],s).name} in your bag.`);s[key]=null;}return s;}
  if(s.mode==='ending'&&!['continue'].includes(a.type))return s;
  if(a.type==='continue'){s.mode='world';s.ending=null;s.dungeon=null;s.location=null;return s;}
@@ -1074,7 +1099,7 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
   }
   if(a.type==='beansWait'){enemyTurn(s,false,events);return s;}
   if(isDungeonCombat(s)&&a.type==='advanceCombat'){if(battlefieldDistance(s)>1){note(s,'You close the distance with your foe.');enemyTurn(s,false,events);}return s;}
-  if(a.type==='switchCombatWeapon'){const item=itemById(a.id,s);if(!s.bag.includes(a.id)||!(isCombatWeapon(item)||item?.kind==='wand'))return s;const key=item.kind==='wand'?'equippedMagic':'equipped';if(s[key]===a.id)return s;s[key]=a.id;note(s,'You ready '+item.name+'; changing weapons takes this round.');enemyTurn(s,false,events);return s;}
+  if(a.type==='switchCombatWeapon'){const item=itemById(a.id,s);if(item?.giantSized){note(s,'This Giant weapon is too large for you to wield.');return s;}if(!s.bag.includes(a.id)||!(isCombatWeapon(item)||item?.kind==='wand'))return s;const key=item.kind==='wand'?'equippedMagic':'equipped';if(s[key]===a.id)return s;s[key]=a.id;note(s,'You ready '+item.name+'; changing weapons takes this round.');enemyTurn(s,false,events);return s;}
   if(a.type==='evade'&&s.enemy.firstContact&&s.enemy.surprised){note(s,'You slip past before '+s.enemy.name+' notices you.');s.enemy=null;s.mode=s.returnMode;return s;}
   if(a.type==='attack'&&fearStopsAttack(s,events))return s;
   if(a.type==='attack'&&WEAPONS[s.equipped]?.explosionChance&&rand(s)<WEAPONS[s.equipped].explosionChance){const broken=s.equipped,index=s.bag.indexOf(broken);if(index>=0)s.bag.splice(index,1);s.equipped=null;s.pendingLoot=s.pendingLoot.filter(id=>id!==broken||s.bag.includes(id));s.hp-=100;s.enemy.hp-=100;const message='Your Alien weapon Exploded, doing 100 points of damage to you and your foe!';note(s,message);events.push({kind:'explosion',target:'enemy',amount:100,sound:'fire-whoosh',message},{kind:'hit',target:'hero',amount:100,hpAfter:Math.max(0,s.hp),sound:'hurt',message});if(s.hp<=0){events.push({kind:'defeat',target:'hero',amount:0,sound:'defeat'});recover(s,events);}else if(s.enemy.hp<=0){events.push({kind:'victory',target:'enemy',amount:0,sound:'victory'});victory(s,events);}else enemyTurn(s,false,events);return s;}
@@ -1305,7 +1330,7 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
    if(windfallPenalty)applyAlignmentImpact(s,-windfallPenalty,'Large gambling win');
   }
  }
-  if(a.type==='quest'&&alignmentPoints(s)===0){note(s,'No one will offer odd jobs to someone so completely evil.');return s;}if(a.type==='quest'){const q=SIDE_QUESTS.find(q=>q.id===a.id&&q.town===town.id);if(!q||s.quests.includes(q.id))return s;const value=q.need==='gold'?s.gold:q.need==='victory'?s.flags.victories:q.need==='item'?s.bag.filter(id=>id===q.questItem).length:0;if(value<q.target){note(s,`${q.title}: ${q.text} [Need ${q.target} ${q.need}.]`);}else{if(q.need==='gold')s.gold-=q.target;if(q.need==='item'){s.bag.splice(s.bag.indexOf(q.questItem),1);s.pendingLoot=s.pendingLoot.filter(id=>id!==q.questItem);}s.gold+=q.reward;s.xp+=q.xp||15;while(s.xp>=xpForNextLevel(s)){s.xp-=xpForNextLevel(s);s.level++;s.maxHp+=14;s.hp=Math.min(s.maxHp,s.hp+30);}s.quests.push(q.id);adjustAlignment(s,6);s.reputation+=2;note(s,q.conclusion);note(s,`Quest complete: ${q.title}. ${q.reward} gold; reputation +2.`);}}
+  if(a.type==='quest'&&alignmentPoints(s)===0){note(s,'No one will offer odd jobs to someone so completely evil.');return s;}if(a.type==='quest'){const q=SIDE_QUESTS.find(q=>q.id===a.id&&q.town===town.id);if(!q||s.quests.includes(q.id))return s;const value=q.need==='gold'?s.gold:q.need==='victory'?s.flags.victories:q.need==='ogreVictory'?s.flags.ogreVictories||0:q.need==='flameVictory'?s.flags.flameVictories||0:q.need==='item'?s.bag.filter(id=>id===q.questItem).length:0;if(value<q.target){note(s,`${q.title}: ${q.text} [Need ${q.target} ${q.need}.]`);}else{if(q.need==='gold')s.gold-=q.target;if(q.need==='item'){s.bag.splice(s.bag.indexOf(q.questItem),1);s.pendingLoot=s.pendingLoot.filter(id=>id!==q.questItem);}s.gold+=q.reward;s.xp+=q.xp||15;while(s.xp>=xpForNextLevel(s)){s.xp-=xpForNextLevel(s);s.level++;s.maxHp+=14;s.hp=Math.min(s.maxHp,s.hp+30);}s.quests.push(q.id);adjustAlignment(s,6);s.reputation+=2;if(q.need==='ogreVictory')s.flags.giantFaction=(s.flags.giantFaction||0)+1;note(s,q.conclusion);note(s,`Quest complete: ${q.title}. ${q.reward} gold; reputation +2.`);}}
   if(a.type==='travel'){const region=Number(a.region);if(!Number.isInteger(region)||region<0||region>3)return s;if(!canTakeCaravan(s,region)){note(s,'The route is sealed. Recover both relics from each land you must cross.');return s;}s.region=region;const p=TOWNS.find(t=>t.region===region);s.x=p.x-1;s.y=p.y;s.mode='world';s.location=null;note(s,'You cross into a different sky. The road remembers no titles.');if(region===1&&s.relics.length>=2)advance(s,5);if(region===2&&s.relics.length>=4)advance(s,9);if(region===3&&s.relics.length>=6)advance(s,13);if(region===0&&s.relics.length===8)advance(s,17);}
   if(a.type==='ending'){if(s.relics.length<8||town.id!=='bellwether'){note(s,'The final audience awaits at Bellwether Court with all eight relics.');return s;}if(!Object.hasOwn(ENDINGS,a.choice))return s;s.ending=a.choice;s.flags.legacy=a.choice;s.mode='ending';advance(s,19);if(a.choice==='alliance'){s.reputation+=10;s.wanted=[0,0,0,0];}if(a.choice==='rebel'){s.flags['garrison:0']=true;s.wanted[0]=0;}if(a.choice==='usurper'){s.flags['garrison:0']=true;s.reputation-=10;}note(s,ENDINGS[a.choice]);}
  }

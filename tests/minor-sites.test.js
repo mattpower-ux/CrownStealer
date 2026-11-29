@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {minorSiteDefinition, minorSites} from '../public/game/minor-sites.js';
 import {act, createGame, DIRS, dungeonMap, loadGame, minorSiteList, pointAt, saveGame, worldTile} from '../public/game/engine.js';
-import {TOWNS, DUNGEONS} from '../public/game/content.js';
+import {MAINLAND_TOWNS as TOWNS, DUNGEONS} from '../public/game/content.js';
 import {AREAS, areaSites, areaTile, branchGates, teleporterSite} from '../public/game/exploration.js';
 import {WILD_SITES} from '../public/game/wild-sites.js';
 import {PUTRID_PALACE} from '../public/game/royal-trials.js';
@@ -35,7 +35,8 @@ test('all sixteen terrestrial maps have stable, reachable minor sites spread acr
     const terrain = Array.from({length: height}, (_, y) => Array.from({length: width}, (_, x) => area ? areaTile(state, x, y) : worldTile(region, x, y)));
     const tileAt = (x, y) => terrain[y]?.[x];
     const sites = minorSites(state, {tileAt, landmarks});
-    assert.equal(sites.length, 26, area ?? region);
+    const expected=area==='wild-11'?16:26;
+    assert.equal(sites.length, expected, area ?? region);
     const start = area ? landmarks.find(site => site.kind === 'returnGate') : {x: 64, y: 48};
     const access = reachable(start, tileAt);
     for (const point of landmarks) {
@@ -61,11 +62,11 @@ test('all sixteen terrestrial maps have stable, reachable minor sites spread acr
       positions.add(x + ',' + y);
       sectors.add(Math.floor((x - 1) * 6 / (width - 2)) + ',' + Math.floor((y - 1) * 4 / (height - 2)));
     }
-    assert.equal(positions.size, 26);
-    assert.ok(sectors.size >= 19, area ?? region);
+    assert.equal(positions.size, expected);
+    assert.ok(sectors.size >= (area==='wild-11'?12:19), area ?? region);
     assert.deepEqual(sites, minorSites({...state, x: 110, y: 40, level: 50, treasureSeed: 6123}, {tileAt, landmarks: [...landmarks].reverse()}));
   }
-  assert.equal(allIds.size, 400);
+  assert.equal(allIds.size, 390);
 });
 
 test('each land has eight caves, shrines, and cemeteries; harvest shrines stay peaceful', () => {
@@ -74,7 +75,7 @@ test('each land has eight caves, shrines, and cemeteries; harvest shrines stay p
     const caves = definitions.filter(site => site.kind === 'koboldCave');
     const shrines = definitions.filter(site => site.kind === 'ruinedShrine');
     const cemeteries = definitions.filter(site => site.kind === 'cemetery');
-    assert.equal(caves.length, 8);
+    assert.equal(caves.length, land==='w11'?7:8);
     assert.ok(caves.every(site => site.floors === 1 && site.guarded === (site.id!==PEBBLE_RUN_ID)));
     assert.equal(shrines.length, 8);
     assert.ok(shrines.every(site => site.floors === 1));

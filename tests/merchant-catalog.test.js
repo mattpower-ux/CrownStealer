@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TOWNS } from '../public/game/content.js';
+import { MAINLAND_TOWNS as TOWNS } from '../public/game/content.js';
 import { TREASURE_ITEMS, merchantStock } from '../public/game/treasure.js';
 import {
   merchantCategory,

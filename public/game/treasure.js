@@ -50,6 +50,13 @@ export const TREASURE_ITEMS={
  [BALROG_WHIP]:{id:BALROG_WHIP,kind:'key',shape:'key',name:'Whip of the Balrog of Despair',rarity:'legendary',unique:true,notForSale:true,value:0,color:'#f28a50',description:'Proof of the Balrog’s defeat. Bring it to King Malachi at Bellwether Court.'},
 };
 Object.assign(TREASURE_ITEMS,{
+ 'giant-warhammer':{id:'giant-warhammer',kind:'weapon',family:'mace',shape:'mace',name:'Hill Giant Warhammer',tier:3,rarity:'rare',damage:[35,55],giantSized:true,value:900,description:'Forged for a Giant. Too large for a player character to wield.'},
+ 'giant-plate':{id:'giant-plate',kind:'armor',shape:'armor',name:'Granite Giant Plate',tier:3,rarity:'rare',protection:25,giantSized:true,value:1100,description:'Giant sized armor; impossible for a player character to wear.'},
+ 'giant-healing-potion':{id:'giant-healing-potion',kind:'potion',shape:'potion',name:'Giant Healing Potion',tier:3,rarity:'rare',effect:'ultra-healing',healing:220,value:320,description:'An oversized flask that restores up to 220 health.'},
+ 'giant-fire-scroll':{id:'giant-fire-scroll',kind:'scroll',shape:'scroll',name:'Titanus Fire Scroll',tier:3,rarity:'rare',effect:'fire',value:250,description:'A Giant scroll that a player can read.'},
+ 'giant-magic-staff':{id:'giant-magic-staff',kind:'weapon',family:'wand',shape:'wand',name:'Quarry Runestaff',tier:3,rarity:'rare',damage:[12,22],value:450,description:'A magical staff carved by Giants, usable by adventurers.'},
+});
+Object.assign(TREASURE_ITEMS,{
  'scornraven-signet':{id:'scornraven-signet',kind:'ring',shape:'ring',rarity:'legendary',unique:true,notForSale:true,name:'Scornraven’s Obsidian Signet',color:'#9a78dc',value:0,power:7,protection:3,description:'Taken from the dark-elf usurper of Pelagios. Adds 7 weapon damage and blocks 3 incoming damage.'},
  'demon-slayer-longsword':{id:'demon-slayer-longsword',kind:'weapon',family:'sword',shape:'sword',tier:3,rarity:'legendary',unique:true,name:'DemonSlayer Longsword',damage:[22,34],toHit:5,demonMultiplier:2,color:'#fff0a8',value:0,description:'A surviving weapon of the Knights of Justice. Deals double damage to demons and devils.'},
  'arrows-of-truth':{id:'arrows-of-truth',kind:'supply',shape:'arrow',rarity:'epic',unique:true,name:'Arrows of Truth',quantity:12,truthBurn:true,color:'#fff5b0',value:0,description:'A limited quiver of consecrated arrows. Each hit burns a demon or devil for d20 damage per combat round.'},
@@ -179,7 +186,7 @@ function chestCanBeDestroyed(chest){
  return !/:boss$/.test(chest.id)&&!items.some(id=>TREASURE_ITEMS[id]?.unique||TREASURE_ITEMS[id]?.kind==='key'||TREASURE_ITEMS[id]?.kind==='quest');
 }
 export function dungeonChests(s,map){
- return dungeonChestsRaw(s,map).map(chest=>({...chest,locked:!chest.opened&&chestCanBeDestroyed(chest)&&hash(`${s.treasureSeed??187441}:${chest.id}:lock`)%100<30}));
+ return dungeonChestsRaw(s,map).map(chest=>({...chest,trap:!!chest.trap||(chest.items||[chest.item].filter(Boolean)).some(id=>['epic','legendary'].includes(TREASURE_ITEMS[id]?.rarity)),locked:!chest.opened&&chestCanBeDestroyed(chest)&&hash(`${s.treasureSeed??187441}:${chest.id}:lock`)%100<30}));
 }
 
 export const equipmentKeys=['equipped','equippedArmor','equippedRing','equippedRing2','equippedNecklace','equippedShield','equippedBoots','equippedHands','equippedHead','equippedBelt'];

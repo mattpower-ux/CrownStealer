@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {TOWNS} from '../public/game/content.js';
+import {MAINLAND_TOWNS as TOWNS} from '../public/game/content.js';
 import {townPlaces, townPosition, townWalkable} from '../public/game/town.js';
 import {act, createGame, loadGame, saveGame} from '../public/game/engine.js';
 import {itemById} from '../public/game/items.js';

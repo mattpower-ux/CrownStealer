@@ -14,7 +14,7 @@ export function minorResidents(s){
   spots=deadEnds.length>2?[deadEnds[0],deadEnds.at(-1)]:deadEnds;
  }
  else spots=[.24,.53,.79].map(t=>points[Math.max(2,Math.floor((points.length-1)*t))]);
- return spots.map((p,i)=>({...p,id:d.minorId+':'+d.floor+':'+i,kind:site.kind==='tunnel'?'watcher':'undead',name:site.kind==='tunnel'?'Watcher of the Way':['Cemetery Skeleton','Grave Ghoul','Barrow Wight'][i],level:2+site.region*6+d.floor+i})).filter(p=>!s.flags.minorResidentsDefeated?.includes(p.id));
+ return spots.map((p,i)=>({...p,id:d.minorId+':'+d.floor+':'+i,kind:site.kind==='tunnel'?'watcher':'undead',name:site.kind==='tunnel'?'Watcher of the Way':site.area==='wild-11'?['Giant Skeleton','Giant Zombie',['Wrathtaker','Soul Crusher','Hammersmith'][(Number(d.floor)+Number(d.minorId.split('-').at(-1)))%3]][i]:['Cemetery Skeleton','Grave Ghoul','Barrow Wight'][i],level:2+site.region*6+d.floor+i+(site.area==='wild-11'?15:0)})).filter(p=>!s.flags.minorResidentsDefeated?.includes(p.id));
 }
 export function nearbyWatcher(s){return minorResidents(s).find(p=>p.kind==='watcher'&&Math.abs(p.x-s.dungeon.x)+Math.abs(p.y-s.dungeon.y)<=1);}
 export function startMinorResident(s,kind,note){
