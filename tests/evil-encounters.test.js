@@ -40,6 +40,18 @@ test('a bridge troll appears and gives a maximally evil traveler 50 gold',()=>{
  assert.ok(pending.flags.bridgeTrollPaid.includes('r0:80:14'));
  assert.equal(loadGame(saveGame(pending)).gold,gold+50);
 });
+test('a troll still grovels once when a former toll payer becomes fully evil',()=>{
+ const s=createGame();s.alignmentPoints=0;s.alignment=-100;s.flags.evilAlignmentLocked=true;
+ s.flags.bridgeTrollPaid=['r0:80:14'];
+ assert.equal(startBridgeTroll(s,'r0:80:14',()=>{}),true);
+ assert.equal(s.flags.bridgeTroll.tribute,true);
+ const gold=s.gold;
+ bridgeTrollAction(s,{type:'bridgeTroll',choice:'acceptGift'},()=>{});
+ assert.equal(s.gold,gold+50);
+ assert.deepEqual(s.flags.bridgeTrollGifted,['r0:80:14']);
+ assert.equal(startBridgeTroll(s,'r0:80:14',()=>{}),false);
+ assert.deepEqual(loadGame(saveGame(s)).flags.bridgeTrollGifted,['r0:80:14']);
+});
 test('a saved bridge troll encounter yields on reload for a maximally evil player',()=>{
  let s=createGame();s.alignmentPoints=0;s.alignment=-100;s.flags.evilAlignmentLocked=true;
  s.mode='battle';s.returnMode='world';s.enemy={speciesId:'bridge-troll',name:'Bridge Troll',level:4,hp:90,maxHp:90,attack:12,armor:3,gold:500,xp:55,kind:'brute',weakness:'quick strikes',firstContact:true,bridgeTrollKey:'r0:80:14'};

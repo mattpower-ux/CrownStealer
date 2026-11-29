@@ -1,11 +1,11 @@
 import {itemById} from './items.js';
-import {applyAlignmentImpact} from './alignment.js';
+import {applyAlignmentImpact,alignmentPoints} from './alignment.js';
 import {evilCreatureDisposition} from './evil-disposition.js';
 export const BRIDGE_TROLL_ART='/assets/bridge-troll.webp';
 const gearKinds=new Set(['weapon','armor','shield','head','hands','boots','ring','necklace']);
 export function startBridgeTroll(s,key,note,previous={x:s.x,y:s.y}){
- if(s.mode!=='world'||s.flags.bridgeTrollPaid?.includes(key)||s.flags.bridgeTroll)return false;
- const tribute=evilCreatureDisposition(s,{speciesId:'bridge-troll',name:'Bridge Troll'})==='neutral';
+ const tribute=alignmentPoints(s)===0;
+ if(s.mode!=='world'||s.flags.bridgeTroll||s.flags.bridgeTrollPaid?.includes(key)&&(!tribute||s.flags.bridgeTrollGifted?.includes(key)))return false;
  s.flags.bridgeTroll={key,x:s.x,y:s.y,backX:previous.x,backY:previous.y,toll:500+s.region*250,...(tribute?{tribute:true}:{})};
  if(tribute){note(s,'The bridge troll bows before you and offers a handful of gold.');return true;}
  note(s,'A bridge troll blocks the crossing. Pay '+s.flags.bridgeTroll.toll+' gold, surrender a piece of gear, or hear his alternatives.');return true;
@@ -37,6 +37,7 @@ export function bridgeTrollAction(s,a,note){
   if(a.choice==='leave'){s.x=troll.backX;s.y=troll.backY;delete s.flags.bridgeTroll;note(s,'You turn back from the bridge.');return true;}
   if(a.choice!=='acceptGift')return true;
   s.gold+=50;s.flags.bridgeTrollPaid??=[];if(!s.flags.bridgeTrollPaid.includes(troll.key))s.flags.bridgeTrollPaid.push(troll.key);
+  s.flags.bridgeTrollGifted??=[];if(!s.flags.bridgeTrollGifted.includes(troll.key))s.flags.bridgeTrollGifted.push(troll.key);
   delete s.flags.bridgeTroll;note(s,'The troll gives you 50 gold and lets you cross.');return true;
  }
  if(a.choice!=='fight'&&evilCreatureDisposition(s,{speciesId:'bridge-troll',name:'Bridge Troll'})==='neutral'){
@@ -61,6 +62,8 @@ export function validBridgeTrollState(s){
  const validKey=key=>typeof key==='string'&&/^(?:r[0-3]|wild-(?:[0-9]|1[01])):[0-9]{1,3}:[0-9]{1,3}$/.test(key);
  const paid=s.flags.bridgeTrollPaid;
  if(paid!==undefined&&(!Array.isArray(paid)||paid.length>2000||paid.some(key=>!validKey(key))||new Set(paid).size!==paid.length))return false;
+ const gifted=s.flags.bridgeTrollGifted;
+ if(gifted!==undefined&&(!Array.isArray(gifted)||gifted.length>2000||gifted.some(key=>!validKey(key))||new Set(gifted).size!==gifted.length))return false;
  const bank=s.enemy?.bridgeApproach;if(bank&&(!Number.isInteger(bank.x)||bank.x<1||bank.x>126||!Number.isInteger(bank.y)||bank.y<1||bank.y>94||!Number.isInteger(bank.atX)||bank.atX<1||bank.atX>126||!Number.isInteger(bank.atY)||bank.atY<1||bank.atY>94||bank.region!==s.region||(bank.area??null)!==(s.exploration?.area??null)))return false;
  const t=s.flags.bridgeTroll;
  return t===undefined||!!t&&s.mode==='world'&&validKey(t.key)&&['x','y','backX','backY'].every(k=>Number.isInteger(t[k])&&t[k]>=1&&t[k]<=126)&&t.x===s.x&&t.y===s.y&&Number.isInteger(t.toll)&&t.toll===500+s.region*250&&(t.quest===undefined||['offered','accepted'].includes(t.quest))&&(t.tribute===undefined||t.tribute===true);

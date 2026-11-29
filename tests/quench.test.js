@@ -20,3 +20,13 @@ test('Quench stocks Flame Druid weapons, heat armor, and a timed heat potion',()
  advanceClock(used,75000);
  assert.equal(used.buffs.fireResist,0);
 });
+test('Quench sells its wares to neutral travelers and refuses evil travelers',()=>{
+ const neutral=createGame();neutral.mode='town';neutral.region=1;neutral.location='minor-w4-21';neutral.townPosition={x:9,y:5};neutral.gold=10000;
+ const bought=act(neutral,{type:'buyItem',id:'quench-heat-potion',merchant:'shop'});
+ assert.ok(bought.bag.includes('quench-heat-potion'));
+ assert.match(bought.log.at(-1),/Purchased/);
+ const evil=createGame();evil.mode='town';evil.region=1;evil.location='minor-w4-21';evil.townPosition={x:9,y:5};evil.gold=10000;evil.alignmentPoints=0;evil.alignment=-100;
+ const refused=act(evil,{type:'buyItem',id:'quench-heat-potion',merchant:'shop'});
+ assert.ok(!refused.bag.includes('quench-heat-potion'));
+ assert.match(refused.log.at(-1),/refuse to trade/);
+});
