@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as projection from '../public/game/perspective-texture.js';
-import {dwarvenPanelSamplePosition,DWARVEN_RAY_STEP} from '../public/game/dwarven-textures.js';
-import {cemeteryPanelSamplePosition} from '../public/game/cemetery-textures.js';
+import {dwarvenPanelSamplePosition,dwarvenBannerPlacement,DWARVEN_RAY_STEP} from '../public/game/dwarven-textures.js';
+import {cemeteryPanelSamplePosition,CEMETERY_RAY_STEP} from '../public/game/cemetery-textures.js';
 
 test('cemetery floor keeps its composite legible and anchored to world position',()=>{
  const dungeon={x:4.37,y:7.21,dir:1};
@@ -37,6 +37,7 @@ test('cemetery wall sampling stays clear of both atlas dividers',()=>{
   assert.ok(last.x<(left+width/2)-10);
   assert.ok(last.y<(top+height/2)-10);
  }
+ assert.equal(CEMETERY_RAY_STEP,1,'near cemetery walls render at full horizontal resolution');
 });
 
 test('dwarven wall sampling stays out of atlas divider gutters',()=>{
@@ -48,4 +49,12 @@ test('dwarven wall sampling stays out of atlas divider gutters',()=>{
   assert.ok(last<(section+1)*1000-1);
  }
  assert.equal(DWARVEN_RAY_STEP,1);
+});
+
+test('dwarven banners are intermittent, varied, stable, and avoid occupied wall faces',()=>{
+ const placements=Array.from({length:23},(_,detail)=>dwarvenBannerPlacement(detail)).filter(value=>value!==null);
+ assert.ok(placements.length>=3&&placements.length<=5,'banners appear intermittently rather than covering every wall');
+ assert.deepEqual(new Set(placements),new Set([0,1,2,3]));
+ assert.equal(dwarvenBannerPlacement(12),dwarvenBannerPlacement(12),'selection is stable for a wall face');
+ for(const blocked of [{mounted:true},{torch:true},{barred:true}])assert.equal(dwarvenBannerPlacement(12,blocked),null);
 });
