@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as projection from '../public/game/perspective-texture.js';
-import {dwarvenPanelSamplePosition,dwarvenBannerPlacement,DWARVEN_RAY_STEP} from '../public/game/dwarven-textures.js';
+import {dwarvenPanelSamplePosition,dwarvenBannerPlacement,dwarvenWallTreatment,DWARVEN_RAY_STEP} from '../public/game/dwarven-textures.js';
 import {cemeteryPanelSamplePosition,CEMETERY_RAY_STEP} from '../public/game/cemetery-textures.js';
 
 test('cemetery floor keeps its composite legible and anchored to world position',()=>{
@@ -57,4 +57,12 @@ test('dwarven banners are intermittent, varied, stable, and avoid occupied wall 
  assert.deepEqual(new Set(placements),new Set([0,1,2,3]));
  assert.equal(dwarvenBannerPlacement(12),dwarvenBannerPlacement(12),'selection is stable for a wall face');
  for(const blocked of [{mounted:true},{torch:true},{barred:true}])assert.equal(dwarvenBannerPlacement(12,blocked),null);
+});
+
+test('a new dwarven banner replaces legacy plaques, carvings and cobwebs on its wall face',()=>{
+ const banner=dwarvenWallTreatment(12);
+ assert.equal(banner.banner,2);
+ assert.equal(banner.legacyInk,false);
+ assert.deepEqual(dwarvenWallTreatment(12,{mounted:true}),{banner:null,legacyInk:true});
+ assert.deepEqual(dwarvenWallTreatment(5),{banner:null,legacyInk:true});
 });
