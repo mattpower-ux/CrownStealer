@@ -19,6 +19,27 @@ export function textureSampleBand(sourceY,nextSourceY,imageHeight){
  return {y:Math.max(0,Math.min(imageHeight-height,Math.floor(sourceY*imageHeight-height/2))),height};
 }
 
+export function perspectivePanelRow(d,w,h,y,options={}){
+ const horizon=h*(options.horizon??.5),span=Math.max(1,h-horizon),t=Math.max(0,Math.min(1,(y-horizon)/span));
+ const eased=t**(options.widthEasing??.72),farWidth=options.farWidth??.08,width=w*(farWidth+(1-farWidth)*eased);
+ const [dx,dy]=DIRS[d.dir]||DIRS[0],rightX=-dy,rightY=dx,px=(d.x??0)+.5,py=(d.y??0)+.5;
+ return {width,left:(w-width)/2,sourceX:fract((px*rightX+py*rightY)*(options.worldScale??.08)),sourceY:t};
+}
+
+export function drawPerspectivePanelTexture(c,image,w,h,d,options={}){
+ if(!image?.naturalWidth)return;
+ const horizon=Math.floor(h*(options.horizon??.5)),step=options.step??4;
+ c.save();c.beginPath();c.rect(0,horizon,w,h-horizon);c.clip();c.globalAlpha=options.alpha??.92;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ for(let y=horizon;y<h;y+=step){
+  const row=perspectivePanelRow(d,w,h,y,options),next=perspectivePanelRow(d,w,h,Math.min(h-1,y+step),options);
+  const sourceY=Math.floor(row.sourceY*image.naturalHeight),sourceHeight=Math.max(8,Math.min(image.naturalHeight-sourceY,Math.ceil((next.sourceY-row.sourceY)*image.naturalHeight)+6));
+  const sourceX=Math.floor(row.sourceX*image.naturalWidth),firstSource=image.naturalWidth-sourceX,firstWidth=row.width*(firstSource/image.naturalWidth);
+  c.drawImage(image,sourceX,sourceY,firstSource,sourceHeight,row.left,y,firstWidth,step+1);
+  if(sourceX)c.drawImage(image,0,sourceY,sourceX,sourceHeight,row.left+firstWidth,y,row.width-firstWidth+1,step+1);
+ }
+ c.restore();
+}
+
 export function drawPerspectiveTexture(c,image,w,h,d,kind='floor',options={},legacyAlpha){
  if(!image?.naturalWidth)return;
  const settings=settingsFor(options,legacyAlpha),alpha=settings.alpha;

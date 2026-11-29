@@ -1,9 +1,9 @@
 import {artLoaded} from './art-revision.js';
-import {drawPerspectiveTexture} from './perspective-texture.js';
+import {drawPerspectivePanelTexture} from './perspective-texture.js';
 
 let floorImage,wallImage,wallPixels;
 const load=(key,src)=>{if(typeof Image==='undefined')return null;let entry=key==='floor'?floorImage:wallImage;if(!entry){entry=new Image();entry.onload=artLoaded;entry.src=src;if(key==='floor')floorImage=entry;else wallImage=entry;}return entry.complete&&entry.naturalWidth?entry:null;};
-export function drawCemeteryFloor(c,w,h,d){drawPerspectiveTexture(c,load('floor','/assets/cemetery-floor.png'),w,h,d,'floor',{tilesAcross:1,tilesDeep:1,maxTileFraction:1,alpha:.9});}
+export function drawCemeteryFloor(c,w,h,d){drawPerspectivePanelTexture(c,load('floor','/assets/cemetery-floor.png'),w,h,d,{alpha:.92,farWidth:.08,step:4});}
 
 export function cemeteryPanelSamplePosition(kind,u,v,width,height){
  const variant=Math.abs(kind)%4,col=variant%2,row=Math.floor(variant/2),cellW=width/2,cellH=height/2;

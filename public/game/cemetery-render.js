@@ -56,7 +56,7 @@ export function cemeteryFacadeInk(kind,u,v){
   if(v>.30&&v<.38)return '#4f4b40';
  }
  const face=CEMETERY_FACADES.indexOf(kind),soot=stoneNoise(u*91,v*87,face+31)>.988,lichen=v>.68&&stoneNoise(u*43,v*39,face+23)>.94;
- return soot?'#171b1e':lichen?'#27372d':packedCss(cemeteryMarblePixel(face,u,v,.84));
+ return soot?'#171b1e':lichen?'#27372d':null;
 }
 function poly(c,points,color,stroke){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=color;c.fill();if(stroke){c.strokeStyle=stroke;c.stroke();}}
 function stroke(c,points,color,width=.015){c.strokeStyle=color;c.lineWidth=width;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();}

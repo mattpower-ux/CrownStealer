@@ -51,6 +51,7 @@ test('surface cemeteries form a dense varied necropolis instead of a sparse yard
  const door=cemeteryFacadeInk('vault-door',.57,.72),rgb=door.match(/[0-9a-f]{2}/gi).map(value=>parseInt(value,16));
  assert.ok(rgb.reduce((sum,value)=>sum+value,0)<90,'vault entrance stays nearly black');
  assert.match(cemeteryFacadeInk('memorial-niche',.5,.42),/^#/);
+ assert.equal(cemeteryFacadeInk('sealed-crypt',.05,.5),null,'unadorned wall areas leave the imported ivy texture visible');
 });
 
 test('surface vault marble is deterministic, varied and visibly weathered',()=>{
