@@ -43,14 +43,15 @@ try{
   review.state.exploration={area:'wild-4',artifacts:[],home:{region:1,x:1,y:1}};
   review.state.dungeon={site:'minor-site',minorId:'minor-w4-1',index:2,floor:0,x:1,y:1,dir:0};
   const map=engine.dungeonMap(review.state.dungeon),dirs=[[0,-1],[1,0],[0,1],[-1,0]];
-  outer:for(let y=1;y<map.length-1;y++)for(let x=1;x<map[y].length-1;x++)if(map[y][x]===1)for(let dir=0;dir<4;dir++){
-   const [dx,dy]=dirs[dir],px=x-dx,py=y-dy;if(map[py]?.[px]===0){Object.assign(review.state.dungeon,{x:px,y:py,dir});break outer;}
-  }
+  let best={depth:0};for(let y=1;y<map.length-1;y++)for(let x=1;x<map[y].length-1;x++)if(map[y][x]===0)for(let dir=0;dir<4;dir++){
+   const [dx,dy]=dirs[dir];let depth=0;while(map[y+dy*(depth+1)]?.[x+dx*(depth+1)]===0)depth++;if(depth>best.depth)best={x,y,dir,depth};
+  }Object.assign(review.state.dungeon,best);
   review.renderer.render(document.querySelector('canvas'),review.state,1200,null,true);
  });
  await page.waitForTimeout(1200);await page.evaluate(()=>review.renderer.render(document.querySelector('canvas'),review.state,1200,null,true));
  await page.screenshot({path:'artifacts/wyrm-flesh-walls-review.png'});
+ await page.screenshot({path:'artifacts/wyrm-obsidian-surfaces-review.png'});
  assert.deepEqual(errors,[]);
- console.log('Reviewed restored dwarven surfaces, unobstructed banner face, and Wyrm flesh walls.');
+ console.log('Reviewed restored dwarven surfaces, unobstructed banner face, Wyrm flesh walls, and anchored obsidian planes.');
 }finally{await browser.close();}
 process.exit(0);
