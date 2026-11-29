@@ -85,6 +85,7 @@ import {inventoryView,quickEquipAction,changeBagPage} from './inventory-view.js'
 import {casinoView,updateWinkAim} from './casino-view.js';
 import {selectOddJob,nextOddJob,oddJobsView} from './odd-jobs-view.js';
 import {townPosition,townPlace,townPlaces,TOWN_SIZE} from './town.js';
+import {casinoName,innName,palaceName} from './town-names.js';
 import {WEAPONS,UNARMED,itemById,itemArt,isCombatWeapon,isMagicEquipment,merchantBuyPrice,weaponAccuracy} from './items.js';
 import {REGIONS,TOWNS,DUNGEONS,CHAPTERS,LORE,ENDINGS} from './content.js';
 import {createGame,createRoyalGame,act,pointAt,nextObjective,saveGame,loadGame,dungeonNavigation,dungeonName,dungeonMap,wildernessStepDelay,worldTile,xpForNextLevel,DIRS} from './engine.js';
@@ -456,7 +457,7 @@ function palaceDirections(){
  const vertical=court.y<here.y?'north':court.y>here.y?'south':'';
  const horizontal=court.x<here.x?'west':court.x>here.x?'east':'';
  const direction=vertical+horizontal;
- const name=state.location==='bellwether'?'The Royal Palace':'The Governor’s Palace';
+ const name=palaceName(state.location);
  return name+(direction?' is '+direction+' of you':' is here')+' at ('+court.x+', '+court.y+').';
 }
 
@@ -464,7 +465,7 @@ function castleEntryAction(){
  if(state.castle||townPlace(state)?.id!=='court')return '';
  const fine=state.wanted[state.region]*25;
  if(fine)return button('Pay local fine · '+fine.toLocaleString()+' gold',{type:'pardon'},'primary',state.gold<fine);
- return button(state.location==='bellwether'?'Enter Bellwether Castle':'Enter the governor’s palace',{type:'enterCastle'},'primary');
+ return button(state.location==='bellwether'?'Enter Bellwether Castle':state.location==='granite-keep'?"Enter the chieftain's palace":'Enter the governor’s palace',{type:'enterCastle'},'primary');
 }
 
 function royalAudienceControls(endingAudience=false) {
@@ -1182,6 +1183,7 @@ function openPanel(name,{winkShot=false,winkResult=null}={}){if(state?.dungeon?.
  }
  body.querySelector('#leave-squeak')?.addEventListener('click',closePanel);body.querySelector('#leave-travel-merchant')?.addEventListener('click',closePanel);
  if(name==='inn'){
+  $('panel-title').textContent=innName(state.location);
   body.innerHTML=innView(state,button,esc,innMorning);
   if(townPlace(state)?.id==='inn'){
    const price=merchantBuyPrice(state,10);
@@ -1259,6 +1261,7 @@ function openPanel(name,{winkShot=false,winkResult=null}={}){if(state?.dungeon?.
  }
  if(name==='fortune')body.innerHTML=sageView(state,fortuneFor(state.name));
  if(name==='casino'){
+  $('panel-title').textContent=casinoName(state.location);
   const animateWink=winkShot&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   body.innerHTML=casinoView(state,button,esc,performance.now()<dealerReactionUntil,{animateWink});
   if(winkShot){
@@ -1286,7 +1289,7 @@ function openPanel(name,{winkShot=false,winkResult=null}={}){if(state?.dungeon?.
   const court=state.flags.royalHero?'<p>The watch bows and admits you.</p>':`<p>Pay any outstanding fine, then enter to explore peacefully. Challenge the garrison to take control of the city. ${state.location==='bellwether'?' Royal guards wear heavy plate and are level 50.':''}</p><div class="panel-actions">${button('Lift a purse',{type:'steal'})}${state.castle&&state.wanted[state.region]>0?button('Pay local fine · '+(state.wanted[state.region]*25).toLocaleString()+' gold',{type:'pardon'}):''}${button('Challenge the garrison',{type:'challenge'})}</div>`;
   body.innerHTML=`<p>Reputation: ${state.reputation} · Local bounty: ${state.wanted[state.region]*25} gold</p>${court}${state.relics.length>=8&&state.location===TOWNS[1].id&&state.flags.royalStoryVersion!==2?`<h3>The final audience</h3><p>Eight relics. A kingdom listening. Decide what your victories were for.</p><div class="panel-actions">${Object.keys(ENDINGS).map(k=>button(esc(k.charAt(0).toUpperCase()+k.slice(1)),{type:'ending',choice:k})).join('')}</div>`:''}<p>${esc(state.log.at(-1))}</p>`;
  }
- if(name==='court'){const town=TOWNS.find(t=>t.id===state.location);if(town){$('panel-title').textContent=town.id==='bellwether'?'The Royal Palace':`${town.name} · Governor’s Palace`;body.innerHTML=`<figure class="palace-entrance"><img src="/assets/palace-${town.id}.webp" alt="${esc(town.name)} palace gate and five heavily armored guards"><figcaption>${town.id==='bellwether'?'Taking control of Bellwether requires 20 victories':'Taking control of the city requires five consecutive victories'}</figcaption></figure>`+body.innerHTML;}}
+ if(name==='court'){const town=TOWNS.find(t=>t.id===state.location);if(town){$('panel-title').textContent=town.id==='bellwether'?'The Royal Palace':`${town.name} · ${palaceName(town.id)}`;const palaceArt=town.id==='granite-keep'?'/assets/palace-granite-keep.png':`/assets/palace-${town.id}.webp`;body.innerHTML=`<figure class="palace-entrance"><img src="${palaceArt}" alt="${esc(town.name)} palace gate and five heavily armored guards"><figcaption>${town.id==='bellwether'?'Taking control of Bellwether requires 20 victories':'Taking control of the city requires five consecutive victories'}</figcaption></figure>`+body.innerHTML;}}
  if(name==='court'){
   const faction=state.flags['townFaction:'+state.location];
   const rescueGalen=state.flags.royalStoryVersion!==2&&hasRoyalAdmission(state,state.location)&&!state.flags.galenFreed?button('Return to Galen’s cell',{type:'royalSewerReturn'}):'';

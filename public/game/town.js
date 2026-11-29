@@ -1,5 +1,6 @@
 import {ARENA_LAYOUTS,SPECIALTY_SHOP_LAYOUTS,TOWN_LAYOUTS} from './town-layouts.js';
 import {merchantPlaces} from './merchant-catalog.js';
+import {townServiceName} from './town-names.js';
 // Shared town geometry keeps entrances, collision, touch movement and art aligned.
 export const TOWN_SIZE=13;
 export const TOWN_PLACES=[
@@ -29,7 +30,8 @@ export function townPlaces(s){
  const layout=TOWN_LAYOUTS[town];
  const [primary,secondary]=merchantPlaces(town);
  const result=TOWN_PLACES.map(place=>{
-  const building=place.id==='shop'&&primary?{...place,...primary}:place;
+  const named={...place,name:townServiceName(town,place.id,place.name)};
+  const building=place.id==='shop'&&primary?{...named,...primary}:named;
   const narrowCasino=town==='mothbridge'&&place.id==='casino';
   return placeAt(narrowCasino?{...building,bw:1,artWidth:2}:building,layout?.[place.id]);
  });
