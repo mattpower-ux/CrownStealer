@@ -26,7 +26,7 @@ function requirement(s,job) {
 }
 
 export function oddJobsView(s,id,button,esc) {
- if(alignmentPoints(s)===0)return '<p role="status">No one will offer odd jobs to someone so completely evil.</p>';
+ if(alignmentPoints(s)===0)return '<div class="evil-closure" role="status"><img src="/assets/closed-until-evil-defeated.svg" alt="Hand painted sign: Closed Until Evil is Defeated!"><p>No one will offer odd jobs to someone so completely evil.</p></div>';
  const jobs=localJobs(s),selected=jobs.find(job=>job.id===id)??jobs[0];
  if(!selected)return '<p>There are no odd jobs in this town.</p>';
 

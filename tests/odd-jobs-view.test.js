@@ -52,3 +52,10 @@ test('an incomplete keepsake job shows its requirement and disables turn-in',()=
   assert.match(html,/0 \/ 1 Ancient Book/);
   assert.match(html,/disabled>Turn in job/);
 });
+test('Odd Jobs displays the hand painted closure for a fully evil traveler',()=>{
+ const s=adventurer();s.alignmentPoints=0;s.alignment=-100;
+ const html=render(s,null);
+ assert.match(html,/closed-until-evil-defeated\.svg/);
+ assert.match(html,/Closed Until Evil is Defeated!/);
+ assert.doesNotMatch(html,/data-next-odd-job/);
+});

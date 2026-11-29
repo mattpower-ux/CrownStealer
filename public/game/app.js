@@ -1255,7 +1255,7 @@ function openPanel(name,{winkShot=false,winkResult=null}={}){if(state?.dungeon?.
   const place=townPlace(state);
   if(place?.merchant){
    $('panel-title').textContent=place.name;
-   if(alignmentPoints(state)===0&&!cityOf(state))body.innerHTML='<p role="status">The merchant sees your evil horns and refuses to buy or sell in a town you do not rule.</p>';
+   if(alignmentPoints(state)===0&&!cityOf(state))body.innerHTML='<div class="evil-closure" role="status"><img src="/assets/closed-to-evil-doers.svg" alt="Hand painted sign: Closed to Evil Doers"><p>The merchant sees your evil horns and refuses to buy or sell in a town you do not rule.</p></div>';
    else renderMerchantView(body,state,place,dispatch);
   }
  }
