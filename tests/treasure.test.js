@@ -12,6 +12,29 @@ test('every dungeon floor has 2–5 unique reachable chests, with stable depth-s
 test('opening chest grants item and gold once and persists without rerolling',()=>{let s=dungeon();const c=dungeonChests(s,dungeonMap(s.dungeon))[0];s.dungeon.x=c.x;s.dungeon.y=c.y;const gold=s.gold;s=act(s,{type:'openChest'});assert.equal(s.gold,gold+c.gold);for(const id of c.items)assert.ok(s.bag.includes(id));assert.deepEqual(s.pendingLoot,c.items);s=loadGame(saveGame(s));assert.equal(dungeonChests(s,dungeonMap(s.dungeon))[0].opened,true);assert.equal(act(s,{type:'openChest'}).gold,s.gold);});
 test('an unopened chest can be opened from the square directly in front',()=>{let s=dungeon(),chest=dungeonChests(s,dungeonMap(s.dungeon)).find(c=>!c.locked);if(!chest){s.treasureSeed=8;chest=dungeonChests(s,dungeonMap(s.dungeon)).find(c=>!c.locked);}assert.ok(chest);const map=dungeonMap(s.dungeon),approach=[[0,-1,2],[1,0,3],[0,1,0],[-1,0,1]].map(([dx,dy,dir])=>({x:chest.x+dx,y:chest.y+dy,dir})).find(p=>map[p.y]?.[p.x]!==1);assert.ok(approach);Object.assign(s.dungeon,approach);s=act(s,{type:'openChest',id:chest.id});assert.ok(s.openedChests.includes(chest.id));});
 
+test('a nearby trapped chest can be disarmed and a distant chest cannot be opened',()=>{
+ let sample;
+ for(let seed=0;seed<500&&!sample;seed++){
+  const s=dungeon(4);s.treasureSeed=seed;
+  const map=dungeonMap(s.dungeon),chest=dungeonChests(s,map).find(c=>c.trap&&!c.locked);
+  if(!chest)continue;
+  const approach=[[0,-1,2],[1,0,3],[0,1,0],[-1,0,1]].map(([dx,dy,dir])=>({x:chest.x+dx,y:chest.y+dy,dir})).find(p=>map[p.y]?.[p.x]!==undefined&&map[p.y][p.x]!==1);
+  if(approach)sample={s,chest,approach};
+ }
+ assert.ok(sample);
+ let {s,chest,approach}=sample;Object.assign(s.dungeon,approach);
+ const far=structuredClone(s);far.dungeon.x=1;far.dungeon.y=1;
+ if(Math.abs(far.dungeon.x-chest.x)+Math.abs(far.dungeon.y-chest.y)>1){
+  const denied=act(far,{type:'openChest',id:chest.id});
+  assert.ok(!denied.openedChests.includes(chest.id));
+ }
+ s.rng=1;s=act(s,{type:'disarmChest',id:chest.id});
+ assert.ok(s.flags['chestDisarmed:'+chest.id]||s.flags['chestTrapSpent:'+chest.id]);
+ const hp=s.hp;s=act(s,{type:'openChest',id:chest.id});
+ assert.ok(s.openedChests.includes(chest.id));
+ assert.equal(s.hp,hp);
+});
+
 test('estate container rewards open once and retain legacy unsuffixed chest progress',()=>{let s={...createGame(),region:1};const site=minorSiteList(s).find(p=>p.id==='minor-r1-1');Object.assign(s,{x:site.x,y:site.y});s=act(s,{type:'enter'});let boxes=dungeonChests(s,dungeonMap(s.dungeon));assert.ok(boxes.length>=2&&boxes.length<=5);const chest=boxes[0];Object.assign(s.dungeon,{x:chest.x,y:chest.y});const gold=s.gold;s=act(s,{type:'openChest'});assert.equal(s.gold,gold+chest.gold);assert.ok(s.openedChests.includes(chest.id));s=loadGame(saveGame(s));assert.equal(dungeonChests(s,dungeonMap(s.dungeon)).find(c=>c.id===chest.id).opened,true);const legacy='minor:minor-r1-1:0';s.openedChests.push(legacy);s=loadGame(saveGame(s));assert.equal(dungeonChests(s,dungeonMap(s.dungeon))[0].opened,true);});
 test('visible chests open by identity while locked chests request a lock pick',()=>{
  let unlockedCase,lockedCase;

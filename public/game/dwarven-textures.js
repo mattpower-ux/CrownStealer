@@ -15,7 +15,7 @@ export function dwarvenWallPixel(kind,u,v,light){
  const x=Math.min(data.width-1,Math.floor((section+Math.max(0,Math.min(.999,u)))*data.width/3));
  const y=Math.min(data.height-1,Math.floor(Math.max(0,Math.min(.999,v))*data.height));
  const offset=(y*data.width+x)*4,shade=Math.max(.32,Math.min(1.25,light*1.5));
- return (255<<24)|(Math.floor(data.data[offset+2]*shade)<<16)|(Math.floor(data.data[offset+1]*shade)<<8)|Math.floor(data.data[offset]*shade);
+ return (255<<24)|(Math.min(255,Math.floor(data.data[offset+2]*shade))<<16)|(Math.min(255,Math.floor(data.data[offset+1]*shade))<<8)|Math.min(255,Math.floor(data.data[offset]*shade));
 }
 
 export function drawDwarvenSurfaces(c,w,h,d){

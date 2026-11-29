@@ -17,6 +17,6 @@ export function dungeonTexturePixel(kind,u,v,light){
  }
  const data=pixels.get(kind),x=Math.min(data.width-1,Math.floor(Math.max(0,Math.min(.999,u))*data.width)),y=Math.min(data.height-1,Math.floor(Math.max(0,Math.min(.999,v))*data.height));
  const at=(y*data.width+x)*4,shade=Math.max(.22,Math.min(1.25,light*1.5));
- return (255<<24)|(Math.floor(data.data[at+2]*shade)<<16)|(Math.floor(data.data[at+1]*shade)<<8)|Math.floor(data.data[at]*shade);
+ return (255<<24)|(Math.min(255,Math.floor(data.data[at+2]*shade))<<16)|(Math.min(255,Math.floor(data.data[at+1]*shade))<<8)|Math.min(255,Math.floor(data.data[at]*shade));
 }
 import {artLoaded} from './art-revision.js';
