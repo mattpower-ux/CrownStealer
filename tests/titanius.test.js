@@ -11,6 +11,7 @@ import {merchantFor} from '../public/game/merchant-catalog.js';
 import {stockForMerchant} from '../public/game/merchant-inventory.js';
 import {TREASURE_ITEMS} from '../public/game/treasure.js';
 import {shrineForDungeon} from '../public/game/shrine-deities.js';
+import {spellItem,prepareWands} from '../public/game/spell-items.js';
 
 test('the former Silent Expanse is Titanius with Ogre caves and two Giant towns',()=>{
  assert.equal(AREAS.find(a=>a.id==='wild-11').name,'Titanius');
@@ -55,4 +56,13 @@ test('Titanius wilderness includes neutral Giants and hostile bands of Ogres',()
  s.alignment= -100;s.alignmentPoints=0;
  assert.equal(evilCreatureDisposition(s,{speciesId:'titanius-ogre',name:'War Ogre'}),'neutral');
  assert.equal(evilCreatureDisposition(s,{speciesId:'titanius-hill-giant',name:'Hill Giant'}),'hostile');
+});
+
+test('the Giant scroll casts a real spell and the runestaff retains its charges',()=>{
+ assert.equal(spellItem('giant-fire-scroll')?.spell,'fireball');
+ const s=createGame();s.bag.push('giant-magic-staff');prepareWands(s);
+ const staff=s.bag.find(id=>id.startsWith('giant-magic-staff~'));
+ assert.ok(staff);
+ assert.equal(spellItem(staff,s)?.spell,'sledgehammer');
+ assert.equal(s.wandCharges[staff],5);
 });

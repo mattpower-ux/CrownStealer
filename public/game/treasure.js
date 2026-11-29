@@ -53,9 +53,11 @@ Object.assign(TREASURE_ITEMS,{
  'giant-warhammer':{id:'giant-warhammer',kind:'weapon',family:'mace',shape:'mace',name:'Hill Giant Warhammer',tier:3,rarity:'rare',damage:[35,55],giantSized:true,value:900,description:'Forged for a Giant. Too large for a player character to wield.'},
  'giant-plate':{id:'giant-plate',kind:'armor',shape:'armor',name:'Granite Giant Plate',tier:3,rarity:'rare',protection:25,giantSized:true,value:1100,description:'Giant sized armor; impossible for a player character to wear.'},
  'giant-healing-potion':{id:'giant-healing-potion',kind:'potion',shape:'potion',name:'Giant Healing Potion',tier:3,rarity:'rare',effect:'ultra-healing',healing:220,value:320,description:'An oversized flask that restores up to 220 health.'},
- 'giant-fire-scroll':{id:'giant-fire-scroll',kind:'scroll',shape:'scroll',name:'Titanus Fire Scroll',tier:3,rarity:'rare',effect:'fire',value:250,description:'A Giant scroll that a player can read.'},
- 'giant-magic-staff':{id:'giant-magic-staff',kind:'weapon',family:'wand',shape:'wand',name:'Quarry Runestaff',tier:3,rarity:'rare',damage:[12,22],value:450,description:'A magical staff carved by Giants, usable by adventurers.'},
+ 'giant-fire-scroll':{id:'giant-fire-scroll',kind:'scroll',shape:'scroll',name:'Titanus Fire Scroll',tier:3,rarity:'rare',spell:'fireball',spellItem:true,minLevel:3,value:250,description:'A Giant scroll that a level 3 adventurer can read to cast Fireball.'},
+ 'giant-magic-staff':{id:'giant-magic-staff',kind:'wand',family:'wand',shape:'wand',name:'Quarry Runestaff',tier:3,rarity:'rare',spell:'sledgehammer',spellItem:true,spellLevel:8,maxCharges:5,value:450,description:'A magical staff carved by Giants. Any adventurer can use its five charges.'},
 });
+SPELL_ITEMS['giant-fire-scroll']=TREASURE_ITEMS['giant-fire-scroll'];
+SPELL_ITEMS['giant-magic-staff']=TREASURE_ITEMS['giant-magic-staff'];
 Object.assign(TREASURE_ITEMS,{
  'scornraven-signet':{id:'scornraven-signet',kind:'ring',shape:'ring',rarity:'legendary',unique:true,notForSale:true,name:'Scornraven’s Obsidian Signet',color:'#9a78dc',value:0,power:7,protection:3,description:'Taken from the dark-elf usurper of Pelagios. Adds 7 weapon damage and blocks 3 incoming damage.'},
  'demon-slayer-longsword':{id:'demon-slayer-longsword',kind:'weapon',family:'sword',shape:'sword',tier:3,rarity:'legendary',unique:true,name:'DemonSlayer Longsword',damage:[22,34],toHit:5,demonMultiplier:2,color:'#fff0a8',value:0,description:'A surviving weapon of the Knights of Justice. Deals double damage to demons and devils.'},
