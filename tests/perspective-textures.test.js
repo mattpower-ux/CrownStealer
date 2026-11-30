@@ -26,6 +26,13 @@ test('distant perspective rows sample a broad source band to suppress moire',()=
  assert.ok(fine&&fine.height>=4&&fine.height<band.height);
 });
 
+test('raycast corners choose the nearest grid boundary instead of making stretched sliver faces',()=>{
+ assert.equal(projection.rayWallIsVertical(.002,.41),true);
+ assert.equal(projection.rayWallIsVertical(.41,.002),false);
+ assert.equal(projection.rayWallIsVertical(.015,.002),false,'a corner closer to the horizontal boundary is not misread by a fixed x threshold');
+ assert.equal(projection.rayWallIsVertical(.002,.015),true);
+});
+
 test('cemetery wall sampling stays clear of both atlas dividers',()=>{
  const width=1920,height=1072;
  for(let section=0;section<4;section++){

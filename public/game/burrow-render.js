@@ -1,7 +1,7 @@
 import {isSplitRock} from './kerrbear.js';
 import {cavePaintingInk} from './split-rock-art.js';
 import {minorSiteDefinition} from './minor-sites.js';
-export function isKoboldBurrow(d){return d?.site==='minor-site'&&minorSiteDefinition(d.minorId)?.kind==='koboldCave';}
+export function isKoboldBurrow(d){const site=d?.site==='minor-site'?minorSiteDefinition(d.minorId):null;return site?.kind==='koboldCave'&&site.occupant!=='troll';}
 const pack=(r,g,b)=>(255<<24)|(Math.max(0,Math.min(255,b))<<16)|(Math.max(0,Math.min(255,g))<<8)|Math.max(0,Math.min(255,r));
 function hash(x,y){let n=Math.imul(x,374761393)+Math.imul(y,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;}
 function noise(x,y){const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,a=fx*fx*(3-2*fx),b=fy*fy*(3-2*fy);return (hash(ix,iy)*(1-a)+hash(ix+1,iy)*a)*(1-b)+(hash(ix,iy+1)*(1-a)+hash(ix+1,iy+1)*a)*b;}

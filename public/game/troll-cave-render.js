@@ -1,6 +1,32 @@
+import {artLoaded} from './art-revision.js';
 import {minorSiteDefinition} from './minor-sites.js';
+import {drawPerspectiveTexture} from './perspective-texture.js';
 
 export const isTrollCave=d=>d?.site==='minor-site'&&minorSiteDefinition(d.minorId)?.occupant==='troll';
+
+export const TROLL_WALL_ATLAS='/assets/troll-walls-four.png';
+export const TROLL_FLOOR_TEXTURES=['/assets/troll-bone-floor-dark.png','/assets/troll-bone-floor-pale.png'];
+let trollWallImage,trollWallPixels;
+const trollFloorImages=[];
+const clamp=value=>Math.max(0,Math.min(1,value));
+export function trollPanelSamplePosition(face,u,v,width,height,oblique=false){
+ const panel=oblique?(Math.abs(face)%2)*2:Math.abs(face)%4,col=panel%2,row=Math.floor(panel/2),cellW=width/2,cellH=height/2;
+ const inset=Math.max(12,Math.floor(Math.min(cellW,cellH)*.022));
+ if(oblique)u=.5+(clamp(u)-.5)*.28;
+ return {x:Math.min(width-1,Math.floor(col*cellW+inset+clamp(u)*(cellW-inset*2-1))),y:Math.min(height-1,Math.floor(row*cellH+inset+clamp(v)*(cellH-inset*2-1)))};
+}
+function ensureTrollWallPixels(){
+ if(trollWallPixels||typeof Image==='undefined'||typeof document==='undefined')return;
+ if(!trollWallImage){trollWallImage=new Image();trollWallImage.decoding='async';trollWallImage.onload=()=>{const canvas=document.createElement('canvas');canvas.width=trollWallImage.naturalWidth;canvas.height=trollWallImage.naturalHeight;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(trollWallImage,0,0);trollWallPixels={width:canvas.width,height:canvas.height,data:context.getImageData(0,0,canvas.width,canvas.height).data};artLoaded();};trollWallImage.src=TROLL_WALL_ATLAS;}
+}
+export function trollFloorVariant(d){return [...String(d?.minorId??'troll')].reduce((sum,char)=>sum+char.charCodeAt(0),0)&1;}
+export function drawTrollBoneFloor(c,w,h,d){
+ if(typeof Image==='undefined')return;
+ const variant=trollFloorVariant(d);
+ if(!trollFloorImages[variant]){const image=new Image();image.decoding='async';image.onload=artLoaded;image.src=TROLL_FLOOR_TEXTURES[variant];trollFloorImages[variant]=image;}
+ const image=trollFloorImages[variant];if(!image.complete||!image.naturalWidth)return;
+ drawPerspectiveTexture(c,image,w,h,d,'floor',{tilesAcross:1,tilesDeep:1,maxTileFraction:1,perspectiveScale:1.35,alpha:.96,averageBands:true});
+}
 
 export const TROLL_CAMP_ASSETS={
  fire:'/assets/troll-cauldron-fire.webp',
@@ -25,7 +51,9 @@ export function drawTrollCaveVault(c,w,h,phase=0){
  for(let i=0;i<35;i++){const x=(i*113)%w,y=(i*67)%(h*.5);c.beginPath();c.ellipse(x,y,12+i%5*7,5+i%4*4,(i%7)*.3,0,Math.PI*2);c.fill();}
 }
 
-export function trollRockPixel(u,v,light,face=0){
+export function trollRockPixel(u,v,light,face=0,oblique=false){
+ ensureTrollWallPixels();
+ if(trollWallPixels){const {x,y}=trollPanelSamplePosition(face,u,v,trollWallPixels.width,trollWallPixels.height,oblique),i=(y*trollWallPixels.width+x)*4,shade=Math.max(.22,Math.min(1,light*1.16)),r=Math.floor(trollWallPixels.data[i]*shade),g=Math.floor(trollWallPixels.data[i+1]*shade),b=Math.floor(trollWallPixels.data[i+2]*shade);return (255<<24)|(b<<16)|(g<<8)|r;}
  const ridge=Math.abs(Math.sin(u*19+face*1.7)+Math.sin(v*23-face*.9))*.5;
  const seam=(Math.sin(u*8+v*5+face)*.5+.5)<.07||Math.abs(Math.sin(v*9+face*.4))<.045;
  const base=seam?25:58+ridge*38+(Math.sin((u+v)*61+face)*7);

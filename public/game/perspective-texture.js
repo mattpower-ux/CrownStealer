@@ -1,5 +1,6 @@
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
 const fract=value=>value-Math.floor(value);
+export const rayWallIsVertical=(fracX,fracY)=>Math.min(fracX,1-fracX)<=Math.min(fracY,1-fracY);
 const settingsFor=(options,legacyAlpha)=>typeof options==='number'
  ?{tilesAcross:options,tilesDeep:options,maxTileFraction:.12,perspectiveScale:1.7,alpha:legacyAlpha??.9,averageBands:false}
  :{tilesAcross:2,tilesDeep:1,maxTileFraction:.5,perspectiveScale:1.45,alpha:.9,averageBands:true,...options};
