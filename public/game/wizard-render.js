@@ -1,3 +1,5 @@
+import {artLoaded} from './art-revision.js';
+
 function polygon(c,points,fill,stroke){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.stroke();}}
 function line(c,points,color,width){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=color;c.lineWidth=width;c.stroke();}
 function oval(c,x,y,rx,ry,fill){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();}
@@ -51,9 +53,36 @@ export function twinklestarWallInk(kind,u,v){
 }
 // Pale carved stone, luminous glass and enchanted blue candles share the raycaster's wall coordinates.
 const packed=(r,g,b)=>(255<<24)|(Math.max(0,Math.min(255,b|0))<<16)|(Math.max(0,Math.min(255,g|0))<<8)|Math.max(0,Math.min(255,r|0));
+const fract=value=>value-Math.floor(value);
+const materialNoise=(x,y)=>fract(Math.sin(x*127.1+y*311.7)*43758.5453)*2-1;
+export const WIZARD_MATERIAL_ATLAS='/assets/twinklestar-material-atlas.png';
+let wizardMaterialImage,wizardMaterialPixels;
+export function wizardAtlasSamplePosition(quadrant,u,v,width,height){
+ const cellW=width/2,cellH=height/2,col=Math.abs(quadrant)%2,row=Math.floor(Math.abs(quadrant)%4/2),inset=Math.max(5,Math.floor(Math.min(cellW,cellH)*.012));
+ return {x:Math.min(width-1,Math.floor(col*cellW+inset+fract(u)*(cellW-inset*2-1))),y:Math.min(height-1,Math.floor(row*cellH+inset+fract(v)*(cellH-inset*2-1)))};
+}
+function ensureWizardMaterialPixels(){
+ if(wizardMaterialPixels||typeof Image==='undefined'||typeof document==='undefined')return;
+ if(!wizardMaterialImage){wizardMaterialImage=new Image();wizardMaterialImage.decoding='async';wizardMaterialImage.onload=()=>{const canvas=document.createElement('canvas');canvas.width=wizardMaterialImage.naturalWidth;canvas.height=wizardMaterialImage.naturalHeight;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(wizardMaterialImage,0,0);wizardMaterialPixels={width:canvas.width,height:canvas.height,data:context.getImageData(0,0,canvas.width,canvas.height).data};artLoaded();};wizardMaterialImage.src=WIZARD_MATERIAL_ATLAS;}
+}
+function wizardMaterialRgb(quadrant,u,v){
+ ensureWizardMaterialPixels();if(!wizardMaterialPixels)return null;
+ const {x,y}=wizardAtlasSamplePosition(quadrant,u,v,wizardMaterialPixels.width,wizardMaterialPixels.height),i=(y*wizardMaterialPixels.width+x)*4;
+ return [wizardMaterialPixels.data[i],wizardMaterialPixels.data[i+1],wizardMaterialPixels.data[i+2]];
+}
+export function wizardPlanePixel(wx,wy,carpet,light=1){
+ const grain=materialNoise(wx*41,wy*41),fiber=materialNoise(wx*173,wy*29),shade=.62+.38*Math.max(0,Math.min(1,light));
+ const sampled=wizardMaterialRgb(carpet?1:0,wx*.42,wy*.42),rgb=sampled|| (carpet?[25+grain*5+fiber*2,50+grain*7+fiber*2,105+grain*13+fiber*4]:[207+grain*12+fiber*3,216+grain*11+fiber*3,209+grain*9+fiber*3]);
+ return packed(...rgb.map(value=>value*shade));
+}
+export function wizardCeilingPixel(u,v,light=1){
+ const grain=materialNoise(u*137,v*137),cloud=materialNoise(u*19,v*23),depth=Math.max(0,Math.min(1,v*2));
+ const sampled=wizardMaterialRgb(2,u*2.2,v*2.2),rgb=sampled?sampled.map((value,index)=>value*(1-depth*.34)+(index===2?depth*5:0)):[190-depth*82+grain*5+cloud*8,207-depth*91+grain*5+cloud*8,211-depth*83+grain*6+cloud*9];
+ return packed(...rgb.map(value=>value*(.7+.3*light)));
+}
 export function wizardWallPixel(kind,u,v,light=1){
  const shade=.54+Math.min(1,light)*.46,vein=Math.sin(u*34+Math.sin(v*19)*2)+Math.sin(v*61+u*9)*.5;
- let rgb=[222+vein*4,224+vein*4,214+vein*3];
+ let rgb=wizardMaterialRgb(0,u*1.35,v*1.35)||[222+vein*4,224+vein*4,214+vein*3];
  const row=Math.floor(v*5),joint=(v*5)%1<.014||((u*2+(row%2)*.5)%1)<.012;
  if(joint)rgb=[174,187,190];
  // Carved plinth, cornice and fluted pilasters frame every wall bay.
@@ -67,7 +96,7 @@ export function wizardWallPixel(kind,u,v,light=1){
    const border=Math.abs(x)>.222||v>.745||(v<.36&&x*x/.0625+(v-.35)**2/.0324>.77);
    const rose=Math.hypot(x,(v-.39)*.8),lead=Math.abs(x)<.009||Math.abs(v-.55)<.009||Math.abs(v-.68)<.008||Math.abs(rose-.13)<.009||Math.abs(Math.abs(x)-Math.abs(v-.39)*.75)<.009;
    rgb=border?[166,143,84]:lead?[67,89,111]:[[45,112,196],[92,70,178],[45,164,190],[229,177,75],[121,191,221]][(Math.floor((u+.1)*17)+Math.floor(v*11))%5];
-   if(!border&&!lead)return packed(...rgb.map(n=>n*.96+22));
+   if(!border&&!lead){const glass=wizardMaterialRgb(3,(u-.25)*2,(v-.18)*1.7);return packed(...(glass||rgb).map(n=>n*.96+22));}
   }
  }else if(kind%3===1){
   // Three sapphire flames, ivory candles, and curled gilded arms.
@@ -91,18 +120,18 @@ export function wizardWallPixel(kind,u,v,light=1){
 }
 export function drawWizardPlanes(c,w,h,d,dx,dy,fov,map){
  const image=c.getImageData(0,0,w,h),pixels=new Uint32Array(image.data.buffer),tan=Math.tan(fov/2);
- for(let y=Math.floor(h*.5)+1;y<h;y+=2){const depth=h*.425/(y-h*.5),light=.43+.57*Math.min(1,3/depth);
-  for(let x=0;x<w;x+=2){const side=(x/w-.5)*2*tan*depth,wx=d.x+.5+dx*depth-dy*side,wy=d.y+.5+dy*depth+dx*side,gx=Math.floor(wx),gy=Math.floor(wy),u=wx-gx,v=wy-gy;
+ for(let y=0;y<Math.floor(h*.5);y++)for(let x=0;x<w;x++)pixels[y*w+x]=wizardCeilingPixel(x/w,y/h,1);
+ for(let y=Math.floor(h*.5)+1;y<h;y++){const depth=h*.425/(y-h*.5),light=.43+.57*Math.min(1,3/depth);
+  for(let x=0;x<w;x++){const side=(x/w-.5)*2*tan*depth,wx=d.x+.5+dx*depth-dy*side,wy=d.y+.5+dy*depth+dx*side,gx=Math.floor(wx),gy=Math.floor(wy),u=wx-gx,v=wy-gy;
    const ns=map[gy-1]?.[gx]!==undefined&&map[gy-1][gx]!==1||map[gy+1]?.[gx]!==undefined&&map[gy+1][gx]!==1,ew=map[gy]?.[gx-1]!==undefined&&map[gy][gx-1]!==1||map[gy]?.[gx+1]!==undefined&&map[gy][gx+1]!==1;
    const across=Math.min(ns?Math.abs(u-.5):1,ew?Math.abs(v-.5):1),carpet=across<.29;
-   const grain=Math.sin(wx*73+wy*41)*3;let rgb;
-   if(carpet){const trim=across>.245||across>.218&&across<.228,embroidery=Math.abs(Math.abs(u-.5)+Math.abs(v-.5)-.15)<.015;rgb=trim||embroidery?[190+grain,157+grain,79]:[23+grain,48+grain,100+grain];}
-   else{const seam=u<.018||v<.018,vein=Math.sin(wx*17+Math.sin(wy*15))*5;rgb=seam?[120,144,155]:(gx+gy)%2?[192+vein,205+vein,203+vein]:[221+vein,225+vein,215+vein];}
-   const color=packed(...rgb.map(n=>n*light));for(let yy=y;yy<Math.min(h,y+2);yy++)for(let xx=x;xx<Math.min(w,x+2);xx++)pixels[yy*w+xx]=color;
+   let color;
+   if(carpet){const trim=across>.245||across>.218&&across<.228,embroidery=Math.abs(Math.abs(u-.5)+Math.abs(v-.5)-.15)<.015;if(trim||embroidery){const grain=materialNoise(wx*97,wy*97)*5;color=packed((190+grain)*light,(157+grain)*light,(79+grain)*light);}else color=wizardPlanePixel(wx,wy,true,light);}
+   else{const seam=u<.018||v<.018;if(seam)color=packed(120*light,144*light,155*light);else color=wizardPlanePixel(wx,wy,false,light*((gx+gy)%2?.94:1));}
+   pixels[y*w+x]=color;
   }
  }
  c.putImageData(image,0,0);
- const grad=c.createLinearGradient(0,0,0,h*.5);grad.addColorStop(0,'#c7d8db');grad.addColorStop(.8,'#677e99');grad.addColorStop(1,'#384d6a');c.fillStyle=grad;c.fillRect(0,0,w,h*.5);
  for(const scale of [1.7,1.1,.73,.49,.33,.22,.15,.10]){c.beginPath();c.moveTo(w*.5-w*.56*scale,h*.5);c.quadraticCurveTo(w*.5,h*.5-h*.84*scale,w*.5+w*.56*scale,h*.5);c.strokeStyle='#eee9c9';c.lineWidth=Math.max(1,scale*4);c.stroke();c.strokeStyle='#a49360';c.lineWidth=Math.max(.5,scale);c.stroke();}
 }
 export function drawWizardChest(c,size,opened){

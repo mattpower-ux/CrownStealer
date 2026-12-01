@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {createGame,act,loadGame,saveGame,dungeonMap,worldTile} from '../public/game/engine.js';import {dungeonChests} from '../public/game/treasure.js';import {NAUTICAL_ITEMS,waterAccess,seaweedInk,rowboatFootprint,stoneShipFootprint,stoneShipAtSea,stoneShipOceanRoute,hammerheadShipyardFootprint} from '../public/game/nautical.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {createGame,act,loadGame,saveGame,dungeonMap,worldTile} from '../public/game/engine.js';import {dungeonChests} from '../public/game/treasure.js';import {NAUTICAL_ITEMS,waterAccess,seaweedInk,rowboatFootprint,stoneShipFootprint,stoneShipAtSea,stoneShipOceanRoute,oceanGlobeRoute,hammerheadShipyardFootprint} from '../public/game/nautical.js';
 import {itemById,isMagicEquipment} from '../public/game/items.js';
 import {stockForMerchant} from '../public/game/merchant-inventory.js';
 test('Conservatory chests supply all six nautical treasures and retain gem discoveries',()=>{const seen=new Set();for(let seed=0;seed<300;seed++){const s=createGame();s.treasureSeed=seed;s.dungeon={index:4,floor:seed%20,x:1,y:1,dir:1};for(const id of dungeonChests(s,dungeonMap(s.dungeon)).flatMap(c=>c.items)){assert.ok(NAUTICAL_ITEMS[id]||/^(small|medium|large)-/.test(id));seen.add(id);}}for(const [id,item]of Object.entries(NAUTICAL_ITEMS))if(id!=='shrinkable-sailboat'&&!item.storyReward&&(['rare','epic','legendary'].includes(item.rarity)||item.bottomOnly))assert.ok(seen.has(id),id);});
@@ -9,6 +9,22 @@ test('Conservatory seaweed texture includes fronds and visible stone gaps',()=>{
 test('map rowboat is substantially larger than an avatar tile and includes paired oars',()=>{const boat=rowboatFootprint(100);assert.ok(boat.width>150);assert.ok(boat.height>100);assert.equal(boat.oars.length,2);assert.ok(boat.wake.length>=2);});
 test('Hammerhead stone ship surrounds the avatar with a much larger stone hull',()=>{const ship=stoneShipFootprint(100);assert.ok(ship.width>=280);assert.ok(ship.height>=150);assert.ok(ship.deck.rx>40);assert.ok(ship.frontRim.length>=3);const icon=hammerheadShipyardFootprint(100);assert.ok(icon.width>=120);assert.ok(icon.hammerHead.length>=5);});
 test('stone ship presentation and ocean route require an active purchased ship at sea',()=>{const s=createGame();s.region=3;s.exploration={area:'wild-11',artifacts:[]};s.x=64;s.y=94;assert.equal(stoneShipAtSea(s,'water'),false);s.flags.stoneShipReady=true;s.flags.activeBoat='stone';assert.equal(stoneShipAtSea(s,'water'),true);assert.equal(stoneShipAtSea(s,'grass'),false);assert.deepEqual(stoneShipOceanRoute(s,64,95,128,96),{region:3,area:null,x:14,y:68});assert.equal(stoneShipOceanRoute(s,64,95,128,96,{dx:1,dy:0}),null);delete s.flags.activeBoat;assert.equal(stoneShipOceanRoute(s,64,95,128,96),null);});
+test('sailboats and stone ships traverse every edge of the spherical wilderness maps',()=>{
+ const sail={flags:{sailboatReady:true},exploration:{area:'wild-4'}};
+ assert.deepEqual(oceanGlobeRoute(sail,23,95,128,96,{dx:0,dy:1}),{region:1,area:'wild-3',x:104,y:1,passage:'polar'});
+ assert.deepEqual(oceanGlobeRoute({...sail,exploration:{area:'wild-3'}},104,0,128,96,{dx:0,dy:-1}),{region:1,area:'wild-4',x:23,y:94,passage:'polar'});
+ assert.deepEqual(oceanGlobeRoute(sail,127,34,128,96,{dx:1,dy:0}),{region:1,area:'wild-4',x:1,y:34,passage:'longitude'});
+ assert.deepEqual(oceanGlobeRoute(sail,0,34,128,96,{dx:-1,dy:0}),{region:1,area:'wild-4',x:126,y:34,passage:'longitude'});
+ const stone={...sail,flags:{stoneShipReady:true,activeBoat:'stone'}};
+ assert.deepEqual(oceanGlobeRoute(stone,127,34,128,96,{dx:1,dy:0}),{region:1,area:'wild-4',x:1,y:34,passage:'longitude'});
+});
+test('rowboats cannot leave coastal waters and receive the fatigue warning',()=>{
+ const s=createGame();s.region=1;s.exploration={area:'wild-4',artifacts:[],home:{region:1,x:64,y:88}};s.x=64;s.y=94;s.flags.rowboatReady=true;
+ const next=act(s,{type:'move',dx:0,dy:1},[],{noRandom:true});
+ assert.equal(next.exploration.area,'wild-4');
+ assert.equal(next.y,94);
+ assert.equal(next.log.at(-1),'Your arms are tired. You can go no deeper in this flimsy rowboat.');
+});
 test('Horn of Ship Summoning is unlimited legendary magic made from carved narwhal horn',()=>{const horn=itemById('horn-ship-summoning');assert.equal(horn.rarity,'legendary');assert.equal(horn.unique,true);assert.equal(isMagicEquipment(horn),true);assert.match(horn.description,/narwhal/i);assert.match(horn.description,/unlimited/i);});
 test('equipped horn calls an owned ship to shore and boards without consuming the horn',()=>{let s=createGame();s.region=2;s.x=75;s.y=20;s.flags.rowboatReady=true;s.bag.push('horn-ship-summoning');const start=[s.x,s.y];s=act(s,{type:'equipMagic',id:'horn-ship-summoning'});s=act(s,{type:'useMagic'});assert.notDeepEqual([s.x,s.y],start);assert.equal(worldTile(2,s.x,s.y),'water');assert.ok(s.bag.includes('horn-ship-summoning'));assert.equal(s.equippedMagic,'horn-ship-summoning');assert.match(s.log.at(-1),/ship|boat/i);});
 test('Horn of Ship Summoning refuses use without shore or an owned ship',()=>{let s=createGame();s.bag.push('horn-ship-summoning');s.equippedMagic='horn-ship-summoning';assert.match(act(s,{type:'useMagic'}).log.at(-1),/ship|boat/i);s.flags.rowboatReady=true;s.x=64;s.y=48;assert.match(act(s,{type:'useMagic'}).log.at(-1),/shore|water/i);});

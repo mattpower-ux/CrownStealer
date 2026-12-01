@@ -57,6 +57,21 @@ export function stoneShipOceanRoute(s,x,y,width,height,direction={dx:0,dy:1}){
  return {region:3,area:null,x:14,y:68};
 }
 
+const deepWaterVessel=s=>s?.flags?.sailboatReady||s?.flags?.stoneShipReady&&s.flags.activeBoat==='stone';
+const wildernessIndex=area=>{const match=/^wild-(\d+)$/.exec(area||'');return match?Number(match[1]):null;};
+const polarPartner=index=>index%3===0?index+1:index%3===1?index-1:index;
+
+export function oceanGlobeRoute(s,x,y,width,height,direction={dx:0,dy:0}){
+ const index=wildernessIndex(s?.exploration?.area);
+ if(index===null||!deepWaterVessel(s))return null;
+ const west=direction.dx<0&&x<1,east=direction.dx>0&&x>width-2,north=direction.dy<0&&y<1,south=direction.dy>0&&y>height-2;
+ if(!west&&!east&&!north&&!south)return null;
+ if(south&&index===11)return {region:3,area:null,x:14,y:68,passage:'polar'};
+ if(west||east)return {region:Math.floor(index/3),area:'wild-'+index,x:west?width-2:1,y:Math.max(1,Math.min(height-2,y)),passage:'longitude'};
+ const destination=polarPartner(index),mirroredX=width-1-Math.max(1,Math.min(width-2,x));
+ return {region:Math.floor(destination/3),area:'wild-'+destination,x:mirroredX,y:north?height-2:1,passage:'polar'};
+}
+
 export function drawStoneShip(c,x,y,size,layer='back'){
  const ship=stoneShipFootprint(size);c.save();c.translate(x,y);c.scale(size/100,size/100);c.lineJoin='round';c.lineCap='round';
  if(layer==='back'){

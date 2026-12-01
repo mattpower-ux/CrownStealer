@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {estateRenderProfile,estateWallPixel} from '../public/game/pelagos-estate-render.js';
+import {access} from 'node:fs/promises';
+import {ESTATE_ROOM_ASSETS,drawEstateAtmosphere,estateRenderProfile,estateRoomArchetype,estateScenePlan,estateWallPixel} from '../public/game/pelagos-estate-render.js';
 import {isCemeteryDungeon,isOpenAirCemetery} from '../public/game/cemetery-render.js';
 import {cemeteryTorches} from '../public/game/cemetery-light.js';
 import {beginCemeteryHaunting} from '../public/game/cemetery-haunting.js';
@@ -7,3 +8,31 @@ import {estateDungeonMap} from '../public/game/pelagos-estates.js';
 
 test('estate materials are pale alabaster above ground and damp stone in cellars',()=>{const ground={site:'minor-site',minorId:'minor-r1-10',floor:0},cellar={...ground,floor:4};const a=estateWallPixel(1,.3,.4,1,'ground'),b=estateWallPixel(1,.3,.4,1,'cellar');assert.ok((a&255)>(b&255));const hall=estateRenderProfile(ground).features,below=estateRenderProfile(cellar).features;for(const feature of ['rib-vaulted ceilings','broken stained glass','vine-covered pillars','marble debris'])assert.ok(hall.includes(feature));for(const feature of ['wine racks','casks','damp alabaster','fallen masonry'])assert.ok(below.includes(feature));});
 test('ruined estates never inherit cemetery darkness, torches, open air, or hauntings',()=>{const d={site:'minor-site',minorId:'minor-r1-10',floor:0,x:6,y:6},map=estateDungeonMap(d),s={mode:'dungeon',dungeon:d,flags:{}};assert.equal(isCemeteryDungeon(d),false);assert.equal(isOpenAirCemetery(d),false);assert.deepEqual(cemeteryTorches(d,map),[]);assert.equal(beginCemeteryHaunting(s,map),null);});
+
+test('above-ground estate views select a varied deterministic architectural room canon',()=>{
+ const ids=['minor-r1-1','minor-r1-4','minor-r1-7','minor-r1-10','minor-r1-13','minor-r1-16','minor-r1-19','minor-r1-22'],seen=new Set();
+ for(const minorId of ids){const map=estateDungeonMap({site:'minor-site',minorId,floor:0});for(let y=1;y<14;y++)for(let x=1;x<14;x++)if(map[y][x]!==1){const d={site:'minor-site',minorId,floor:0,x,y};const first=estateRoomArchetype(d);assert.equal(estateRoomArchetype({...d}),first);seen.add(first);}}
+ for(const archetype of ['grand-stair-hall','conservatory','sculpture-atrium','portrait-gallery','library-study','ruined-ballroom'])assert.ok(seen.has(archetype),archetype);
+});
+
+test('narrow estate passages use the carved corridor scene and cellars stay enclosed',()=>{
+ const base={site:'minor-site',minorId:'minor-r1-10',floor:0};
+ assert.equal(estateRoomArchetype({...base,x:11,y:9}),'carved-corridor','center of broad lower circulation route');
+ assert.notEqual(estateRoomArchetype({...base,x:1,y:1}),'carved-corridor','entrance-hall corner remains a chamber');
+ const cellar={site:'minor-site',minorId:'minor-r1-1',floor:1,x:7,y:8};assert.equal(estateRoomArchetype(cellar),'service-vault');assert.equal(estateScenePlan(cellar,1600,900).asset,ESTATE_ROOM_ASSETS['service-vault']);
+});
+
+test('cellar atmosphere adds only a tint and never screen-fixed casks over walls',()=>{
+ const calls={fills:0,strokes:0},c={save(){},restore(){},fillRect(){calls.fills++;},strokeRect(){calls.strokes++;}};
+ drawEstateAtmosphere(c,1600,900,{site:'minor-site',minorId:'minor-r1-1',floor:1},0);
+ assert.deepEqual(calls,{fills:1,strokes:0});
+});
+
+test('every estate archetype has a project-bound authored backdrop and cover-fit plan',async()=>{
+ const expected=['carved-corridor','conservatory','grand-stair-hall','library-study','portrait-gallery','ruined-ballroom','sculpture-atrium','service-vault'];
+ assert.deepEqual(Object.keys(ESTATE_ROOM_ASSETS).sort(),expected);
+ assert.equal(new Set(Object.values(ESTATE_ROOM_ASSETS)).size,expected.length);
+ for(const asset of Object.values(ESTATE_ROOM_ASSETS))await access(new URL('../public'+asset,import.meta.url));
+ const plan=estateScenePlan({site:'minor-site',minorId:'minor-r1-4',floor:0,x:5,y:5},1600,900);
+ assert.equal(plan.backdropFit,'cover');assert.equal(plan.foregroundOcclusion,false);
+});

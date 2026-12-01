@@ -6,14 +6,15 @@ export const isTrollCave=d=>d?.site==='minor-site'&&minorSiteDefinition(d.minorI
 
 export const TROLL_WALL_ATLAS='/assets/troll-walls-four.png';
 export const TROLL_FLOOR_TEXTURES=['/assets/troll-bone-floor-dark.png','/assets/troll-bone-floor-pale.png'];
+export const TROLL_FLOOR_TEXTURE_OPTIONS={tilesAcross:1,tilesDeep:1,maxTileFraction:1,perspectiveScale:1.35,alpha:.96,averageBands:true,worldLocked:true,worldPeriod:2.6,rowStep:1};
 let trollWallImage,trollWallPixels;
 const trollFloorImages=[];
 const clamp=value=>Math.max(0,Math.min(1,value));
 export function trollPanelSamplePosition(face,u,v,width,height,oblique=false){
- const panel=oblique?(Math.abs(face)%2)*2:Math.abs(face)%4,col=panel%2,row=Math.floor(panel/2),cellW=width/2,cellH=height/2;
+ const panel=Math.abs(face)%4,col=panel%2,row=Math.floor(panel/2),cellW=width/2,cellH=height/2;
  const inset=Math.max(12,Math.floor(Math.min(cellW,cellH)*.022));
- if(oblique)u=.5+(clamp(u)-.5)*.28;
- return {x:Math.min(width-1,Math.floor(col*cellW+inset+clamp(u)*(cellW-inset*2-1))),y:Math.min(height-1,Math.floor(row*cellH+inset+clamp(v)*(cellH-inset*2-1)))};
+ const span=Math.min(cellW-inset*2-1,cellH-inset*2-1),left=col*cellW+(cellW-span)/2,top=row*cellH+(cellH-span)/2;
+ return {x:Math.min(width-1,Math.floor(left+clamp(u)*span)),y:Math.min(height-1,Math.floor(top+clamp(v)*span))};
 }
 function ensureTrollWallPixels(){
  if(trollWallPixels||typeof Image==='undefined'||typeof document==='undefined')return;
@@ -25,7 +26,7 @@ export function drawTrollBoneFloor(c,w,h,d){
  const variant=trollFloorVariant(d);
  if(!trollFloorImages[variant]){const image=new Image();image.decoding='async';image.onload=artLoaded;image.src=TROLL_FLOOR_TEXTURES[variant];trollFloorImages[variant]=image;}
  const image=trollFloorImages[variant];if(!image.complete||!image.naturalWidth)return;
- drawPerspectiveTexture(c,image,w,h,d,'floor',{tilesAcross:1,tilesDeep:1,maxTileFraction:1,perspectiveScale:1.35,alpha:.96,averageBands:true});
+ drawPerspectiveTexture(c,image,w,h,d,'floor',TROLL_FLOOR_TEXTURE_OPTIONS);
 }
 
 export const TROLL_CAMP_ASSETS={

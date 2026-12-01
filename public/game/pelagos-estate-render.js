@@ -1,10 +1,33 @@
-import {estateFloorRole,isPelagosEstateDungeon} from './pelagos-estates.js';
+import {estateDungeonMap,estateFloorRole,isPelagosEstateDungeon} from './pelagos-estates.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const pixel=(r,g,b)=>(255<<24)|(clamp(b,0,255)<<16)|(clamp(g,0,255)<<8)|clamp(r,0,255);
 
+const ABOVE_GROUND_ARCHETYPES=['grand-stair-hall','conservatory','sculpture-atrium','portrait-gallery','library-study','ruined-ballroom'];
+export const ESTATE_ROOM_ASSETS={
+ 'grand-stair-hall':'/assets/estate-grand-stair-hall.webp',
+ conservatory:'/assets/estate-conservatory.webp',
+ 'sculpture-atrium':'/assets/estate-sculpture-atrium.webp',
+ 'portrait-gallery':'/assets/estate-portrait-gallery.webp',
+ 'library-study':'/assets/estate-library-study.webp',
+ 'ruined-ballroom':'/assets/estate-ruined-ballroom.webp',
+ 'carved-corridor':'/assets/estate-carved-corridor.webp',
+ 'service-vault':'/assets/estate-service-vault.webp',
+};
+
+function estateNumber(d){return Number(d?.minorId?.split('-').at(-1))||0;}
+function isEstatePassage(x,y){return x>=6&&x<=8&&y>=3&&y<=5||x>=9&&x<=12&&y>=8&&y<=9;}
+
+export function estateRoomArchetype(d){
+ const role=estateFloorRole(d);if(!role)return null;if(role==='cellar')return 'service-vault';
+ const map=estateDungeonMap(d),x=Number.isInteger(d?.x)?d.x:6,y=Number.isInteger(d?.y)?d.y:6;
+ if(map[y]?.[x]!==1&&isEstatePassage(x,y))return 'carved-corridor';
+ const variant=Math.abs(estateNumber(d)*19+(d.floor||0)*31+x*13+y*17)%ABOVE_GROUND_ARCHETYPES.length;
+ return ABOVE_GROUND_ARCHETYPES[variant];
+}
+
 export function estateScenePlan(d,w,h){
- const role=estateFloorRole(d),scale=Math.min(w,h),variant=(Number(d?.minorId?.split('-').at(-1))||0)+(d?.floor||0);
+ const role=estateFloorRole(d),archetype=estateRoomArchetype(d),asset=ESTATE_ROOM_ASSETS[archetype]||null,scale=Math.min(w,h),variant=estateNumber(d)+(d?.floor||0);
  const vaultRibs=Array.from({length:role==='cellar'?4:6},(_,i)=>({inset:.035+i*.072,apex:.07+i*.018,weight:scale*(role==='cellar'?.012:.009)}));
  const pillars=role==='cellar'?[]:[.105,.32,.68,.895].map((x,i)=>({x,width:.052,top:.17+(i%2)*.025,bottom:.69,capital:i%2?'leaf':'shield'}));
  const windows=role==='cellar'?[]:[.205,.795].map((x,i)=>({x,top:.19,bottom:.55,width:.13,broken:true,depth:1+i*.18,palette:(variant+i)%3}));
@@ -14,7 +37,7 @@ export function estateScenePlan(d,w,h){
  const debris=Array.from({length:role==='cellar'?6:11},(_,i)=>({x:.08+((i*37+variant*11)%84)/100,y:.69+((i*19+variant*7)%24)/100,size:.007+(i%4)*.004,kind:i%4}));
  const lightBeams=windows.map((window,i)=>({sourceWindow:i,x:window.x,top:window.top+.04,floorX:window.x+(i?-.17:.17),floorY:.91,alpha:.075+i*.018,color:['#87bde8','#e0ba68','#b784b8'][window.palette]}));
  const casks=role==='cellar'?Array.from({length:6},(_,i)=>({x:.12+i*.15,y:.69+(i%2)*.08,size:.055})):[];
- return {role,vaultRibs,pillars,windows,vines,debris,lightBeams,casks};
+ return {role,archetype,asset,backdropFit:'cover',foregroundOcclusion:false,vaultRibs,pillars,windows,vines,debris,lightBeams,casks};
 }
 
 export function estateWallPixel(face,u,v,light,role='ground'){
@@ -23,7 +46,7 @@ export function estateWallPixel(face,u,v,light,role='ground'){
  return pixel(...base.map((n,i)=>Math.floor((n+shade-(i===0?wet:0))*light)));
 }
 
-export function drawEstateVault(c,w,h,d){
+function drawLegacyEstateVault(c,w,h,d){
  const plan=estateScenePlan(d,w,h);c.save();
  if(plan.role==='cellar'){
   c.fillStyle='#201f1a';c.fillRect(0,h*.13,w,h*.47);
@@ -50,9 +73,37 @@ export function drawEstateVault(c,w,h,d){
  c.restore();
 }
 
+const estateBackdropCache=new Map();
+
+function estateBackdrop(src){
+ if(!src||typeof Image==='undefined')return null;
+ if(!estateBackdropCache.has(src)){const image=new Image();image.decoding='async';image.src=src;estateBackdropCache.set(src,image);}
+ return estateBackdropCache.get(src);
+}
+
+function drawEstateFallback(c,w,h,role){
+ const cellar=role==='cellar',horizon=h*(cellar?.58:.62),ceiling=c.createLinearGradient(0,0,0,horizon);
+ ceiling.addColorStop(0,cellar?'#151611':'#596055');ceiling.addColorStop(1,cellar?'#302d25':'#aca998');c.fillStyle=ceiling;c.fillRect(0,0,w,horizon);
+ const floor=c.createLinearGradient(0,horizon,0,h);floor.addColorStop(0,cellar?'#37362f':'#77776d');floor.addColorStop(1,cellar?'#171814':'#292c27');c.fillStyle=floor;c.fillRect(0,horizon,w,h-horizon);
+ c.strokeStyle=cellar?'#817a68':'#d6d0bd';c.lineCap='round';
+ for(let depth=0;depth<6;depth++){const t=depth/6,left=w*(.03+t*.075),right=w*(.97-t*.075),base=horizon-depth*h*.055,apex=h*(.055+depth*.055);c.lineWidth=Math.max(2,w*(.009-depth*.0011));c.beginPath();c.moveTo(left,horizon);c.lineTo(left,base);c.quadraticCurveTo(w*.5,apex,right,base);c.lineTo(right,horizon);c.stroke();}
+ c.strokeStyle=cellar?'#58564c':'#8f8e82';c.lineWidth=Math.max(1,w*.0015);for(let i=-6;i<=6;i++){c.beginPath();c.moveTo(w*.5,horizon);c.lineTo(w*(.5+i*.13),h);c.stroke();}
+ const shade=c.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,w*.72);shade.addColorStop(.45,'#00000000');shade.addColorStop(1,'#07100bd0');c.fillStyle=shade;c.fillRect(0,0,w,h);
+}
+
+export function drawEstateVault(c,w,h,d){
+ const plan=estateScenePlan(d,w,h),image=estateBackdrop(plan.asset);c.save();
+ if(image?.complete&&image.naturalWidth>0){
+  const sourceRatio=image.naturalWidth/image.naturalHeight,targetRatio=w/h;let sx=0,sy=0,sw=image.naturalWidth,sh=image.naturalHeight;
+  if(sourceRatio>targetRatio){sw=image.naturalHeight*targetRatio;sx=(image.naturalWidth-sw)/2;}else{sh=image.naturalWidth/targetRatio;sy=(image.naturalHeight-sh)/2;}
+  c.drawImage(image,sx,sy,sw,sh,0,0,w,h);
+ }else drawEstateFallback(c,w,h,plan.role);
+ const grade=c.createLinearGradient(0,0,0,h);grade.addColorStop(0,plan.role==='cellar'?'#17120b35':'#25322610');grade.addColorStop(.62,'#00000000');grade.addColorStop(1,'#06100ad0');c.fillStyle=grade;c.fillRect(0,0,w,h);c.restore();
+}
+
 export function drawEstateAtmosphere(c,w,h,d,time=0){
  const role=estateFloorRole(d);c.save();
- if(role==='cellar'){c.fillStyle='#342a1b25';c.fillRect(0,h*.5,w,h*.5);for(let i=0;i<6;i++){const x=(i+.4)*w/6;c.fillStyle='#5b3829aa';c.fillRect(x,h*.65,w*.06,h*.16);c.strokeStyle='#9a7655';c.strokeRect(x,h*.65,w*.06,h*.16);}}
+ if(role==='cellar'){c.fillStyle='#342a1b25';c.fillRect(0,h*.5,w,h*.5);}
  else{const glow=c.createLinearGradient(0,h*.2,w,h*.8);glow.addColorStop(0,'#d8e6df16');glow.addColorStop(.5,'#fff5d608');glow.addColorStop(1,'#51645212');c.fillStyle=glow;c.fillRect(0,0,w,h);for(let i=0;i<28;i++){const x=(i*97.31+time*.004)%w,y=h*(.2+((i*53)%63)/100);c.fillStyle=i%3?'#e8e1c53b':'#ffffff25';c.fillRect(x,y,1+(i%2),1+(i%2));}}
  c.restore();
 }

@@ -14,3 +14,10 @@ test('offline cache contains every runtime module and its declared assets exist'
 });
 
 test('Pelagos estate delivery advances the offline cache generation',async()=>{const source=await readFile(new URL('../public/sw.js',import.meta.url),'utf8');assert.match(source,/embers-v(?:20[4-9]|2[1-9]\d|[3-9]\d{2,})/);assert.match(source,/\/game\/pelagos-estates\.js/);assert.match(source,/\/game\/pelagos-estate-render\.js/);});
+
+test('authored High Elf estate rooms are available offline',async()=>{
+ const source=await readFile(new URL('../public/sw.js',import.meta.url),'utf8'),files=runInNewContext(source+';[...FILES,...EXTRA_FILES,...NEW_FILES]',{self:{addEventListener(){}}});
+ assert.match(source,/const CACHE='embers-v298'/);
+ assert.match(source,/\/assets\/twinklestar-material-atlas\.png/);
+ for(const name of ['grand-stair-hall','conservatory','sculpture-atrium','portrait-gallery','library-study','ruined-ballroom','carved-corridor','service-vault'])assert.ok(files.includes('/assets/estate-'+name+'.webp'),name);
+});

@@ -20,6 +20,10 @@ try{
    await page.getByRole('button',{name:'Turn right'}).click();await page.screenshot({path:'artifacts/broken-altar-surfaces-turned.png',fullPage:false});
    const forward=page.getByRole('button',{name:'Move forward'});if(await forward.isEnabled()){await forward.click();await page.screenshot({path:'artifacts/broken-altar-surfaces-moved.png',fullPage:false});}
   }
+  if(scene.name==='troll-habitat'){
+   const before=await page.locator('#scene').screenshot();
+   const forward=page.getByRole('button',{name:'Move forward'});if(await forward.isEnabled()){await forward.click();await page.waitForTimeout(120);const after=await page.locator('#scene').screenshot();assert.notDeepEqual(after,before,'moving through a troll cave must shift the world-anchored bone floor');await page.screenshot({path:'artifacts/troll-habitat-surfaces-moved.png',fullPage:false});}
+  }
   console.log('Captured '+scene.name+'.');
   assert.equal(await page.locator('#game:visible').count(),1);await page.close();
  }

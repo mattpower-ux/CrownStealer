@@ -24,6 +24,14 @@ test('world-locked shrine surfaces sample the same dungeon point after a ninety-
  }
 });
 
+test('world-locked surfaces advance through a texture instead of repeating every dungeon step',()=>{
+ const options={tilesAcross:2,tilesDeep:1,maxTileFraction:.62,perspectiveScale:1.45,worldLocked:true,worldPeriod:2.75};
+ const before=projection.surfaceRow({x:4,y:7,dir:0},1200,900,820,'floor',options);
+ const after=projection.surfaceRow({x:4,y:6,dir:0},1200,900,820,'floor',options);
+ assert.notEqual(after.sourceY,before.sourceY,'one forward step must visibly move across the anchored material');
+ assert.notDeepEqual([after.centerU,after.centerV],[before.centerU,before.centerV]);
+});
+
 test('legacy texture settings remain unchanged while Bonefield is fixed first',()=>{
  const row=projection.surfaceRow({x:4,y:7,dir:1},1600,1000,999,'floor',8);
  assert.ok(row.tileWidth<=1600*.12);
@@ -34,6 +42,14 @@ test('distant perspective rows sample a broad source band to suppress moire',()=
  assert.ok(band&&band.height>=200,'a large source-space jump must be averaged, not sampled from two pixels');
  const fine=projection.textureSampleBand?.(.22,.225,1000);
  assert.ok(fine&&fine.height>=4&&fine.height<band.height);
+});
+
+test('high-detail surfaces can render every destination row instead of doubling pixels',()=>{
+ const draws=[],context={save(){},beginPath(){},rect(){},clip(){},restore(){},drawImage(...args){draws.push(args);}};
+ const image={naturalWidth:128,naturalHeight:128,width:128,height:128};
+ projection.drawPerspectiveTexture(context,image,100,20,{x:2,y:3,dir:0},'floor',{tilesAcross:1,tilesDeep:1,maxTileFraction:1,rowStep:1});
+ assert.equal(new Set(draws.map(args=>args[6])).size,10,'the ten floor scanlines are sampled independently');
+ assert.deepEqual(new Set(draws.map(args=>args[8])),new Set([1]),'each sampled row occupies one pixel vertically');
 });
 
 test('raycast corners choose the nearest grid boundary instead of making stretched sliver faces',()=>{
