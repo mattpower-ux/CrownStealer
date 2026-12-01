@@ -41,6 +41,16 @@ export function estateScenePlan(d,w,h){
 }
 
 export function estateWallPixel(face,u,v,light,role='ground'){
+ const variant=Math.abs(face)%3,src=role==='cellar'?ESTATE_ROOM_ASSETS['service-vault']:variant===2?ESTATE_ROOM_ASSETS['grand-stair-hall']:ESTATE_ROOM_ASSETS['carved-corridor'];
+ const image=estateBackdrop(src);
+ if(image?.complete&&image.naturalWidth&&typeof document!=='undefined'){
+  let sample=estateWallSamples.get(src);
+  if(!sample){const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0);sample=context.getImageData(0,0,canvas.width,canvas.height);estateWallSamples.set(src,sample);}
+  const left=role==='cellar'?.72:variant===1?.02:.74;
+  const x=Math.max(0,Math.min(sample.width-1,Math.floor(sample.width*(left+u*.24)))),y=Math.max(0,Math.min(sample.height-1,Math.floor(sample.height*(.16+v*.5)))),i=(y*sample.width+x)*4;
+  const shadow=.7+.3*Math.max(0,Math.min(1,light));
+  return pixel(Math.floor(sample.data[i]*shadow),Math.floor(sample.data[i+1]*shadow),Math.floor(sample.data[i+2]*shadow));
+ }
  const cellar=role==='cellar',base=cellar?[116,112,101]:[220,216,202],joint=(v*7)%1<.045||((u*6+(Math.floor(v*7)%2)*.5)%1)<.035,vein=Math.sin(u*61+v*43+face*1.7)>.94;
  const shade=joint?-34:vein?-16:Math.sin(u*83+v*37+face)*4,wet=cellar&&v>.62?12:0;
  return pixel(...base.map((n,i)=>Math.floor((n+shade-(i===0?wet:0))*light)));
@@ -74,6 +84,7 @@ function drawLegacyEstateVault(c,w,h,d){
 }
 
 const estateBackdropCache=new Map();
+const estateWallSamples=new Map();
 
 function estateBackdrop(src){
  if(!src||typeof Image==='undefined')return null;

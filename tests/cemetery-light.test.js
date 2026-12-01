@@ -27,3 +27,10 @@ test('only an equipped mining cap supplies personal light; other dungeons ignore
  assert.equal(nearestUnlitTorch(s,dungeonMap(s.dungeon)),null);
  const world=act(createGame(),{type:'lightCemeteryTorch'});assert.equal(world.flags.cemeteryTorches,undefined);
 });
+
+test('automatic torches provide carried light between wall fixtures',()=>{
+ let s=setup();const map=dungeonMap(s.dungeon);s.dungeon.x=7;s.dungeon.y=7;
+ const dark=cemeteryLightAt(s,map,7.5,7.5);
+ s.flags.autoTorches=true;assert.ok(cemeteryLightAt(s,map,7.5,7.5)>dark+.5);
+ s.flags.autoTorches=false;assert.equal(cemeteryLightAt(s,map,7.5,7.5),dark);
+});

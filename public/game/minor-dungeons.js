@@ -175,3 +175,9 @@ export function minorGuardian(s) {
   }
   return guardian;
 }
+export function hiddenCaveGuardian(s){
+ const site=definitionFor(s.dungeon);if(site?.kind!=='koboldCave')return null;
+ const pool=caveGuardians[site.occupant]||caveGuardians.goblin;
+ const species=pool[(site.seed+1)%pool.length],level=Math.max(2,(caveGuardianLevels[site.occupant]??3)-1+s.dungeon.floor),stats=monsterStats(species,level);
+ return {...stats,speciesId:species.id,name:species.name,art:species.art,kind:species.kind,weakness:species.weakness,level,maxHp:stats.hp,firstContact:true,secretCaveEncounter:site.id+':'+s.dungeon.floor};
+}

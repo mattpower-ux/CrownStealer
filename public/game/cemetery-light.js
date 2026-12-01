@@ -32,7 +32,8 @@ export function lightNearestCemeteryTorch(s,map){
 export function cemeteryLightAt(s,map,x,y,fixtures=cemeteryTorches(s.dungeon,map)){
  if(!isCemeteryDungeon(s.dungeon)||s.mode==='battle')return 1;
  if(isOpenAirCemetery(s.dungeon))return .55;
- const sources=hasMiningLight(s)?[{x:s.dungeon.x,y:s.dungeon.y,cap:true}]:fixtures.filter(t=>s.flags?.cemeteryTorches?.includes(t.id));
+ const carried=s.flags?.autoTorches&&s.bag?.includes('torch');
+ const sources=hasMiningLight(s)?[{x:s.dungeon.x,y:s.dungeon.y,cap:true}]:[...fixtures.filter(t=>s.flags?.cemeteryTorches?.includes(t.id)),...(carried?[{x:s.dungeon.x,y:s.dungeon.y,carried:true}]:[])];
  let light=0;
  for(const source of sources){const distance=Math.hypot(x-source.x-.5,y-source.y-.5),radius=source.cap?4.5:4;if(distance<radius&&clearRay(map,source.x+.5,source.y+.5,x,y))light=Math.max(light,Math.min(1,(1-distance/radius)*1.25));}
  return light;
@@ -49,7 +50,7 @@ export function cemeteryTorchInk(torch,lit,u,v,time){
 }
 export function drawCemeteryDarkness(c,w,h,s,map,time=0){
  if(!isCemeteryDungeon(s.dungeon)||isOpenAirCemetery(s.dungeon)||s.mode==='battle')return;
- const key=JSON.stringify([s.dungeon,s.flags?.cemeteryTorches,hasMiningLight(s),w,h]);
+ const key=JSON.stringify([s.dungeon,s.flags?.cemeteryTorches,hasMiningLight(s),s.flags?.autoTorches,s.bag?.includes('torch'),w,h]);
  if(darknessCache?.key!==key){
   const mask=document.createElement('canvas');mask.width=Math.min(180,Math.ceil(w));mask.height=Math.max(1,Math.round(mask.width*h/w));
   const context=mask.getContext('2d'),pixels=context.createImageData(mask.width,mask.height),d=s.dungeon,angle=d.dir*Math.PI/2-Math.PI/2,fov=Math.PI/2.6,torches=cemeteryTorches(d,map);

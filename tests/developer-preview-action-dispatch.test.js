@@ -9,4 +9,5 @@ test('developer preview destinations inside its dialog reach the preview router'
  assert.ok(start>=0&&end>start,'panel click handler is present');
  const panelHandler=source.slice(start,end);
  assert.match(panelHandler,/handlePreviewAction\(e\)/);
+ assert.match(panelHandler,/handlePreviewAction\(e\)\)\{e\.stopPropagation\(\)/);
 });

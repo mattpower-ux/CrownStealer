@@ -57,6 +57,7 @@ export function wyrmWallPixel(panel,u,v,light){
  if(!pixels){const canvas=document.createElement('canvas');canvas.width=art.naturalWidth;canvas.height=art.naturalHeight;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(art,0,0);pixels=context.getImageData(0,0,canvas.width,canvas.height);}
  const x=wyrmPanelSamplePosition(panel,u,pixels.width),inset=Math.max(4,Math.floor(pixels.height*.012));
  const y=Math.min(pixels.height-inset-1,Math.floor(inset+Math.max(0,Math.min(.999,v))*(pixels.height-inset*2)));
- const offset=(y*pixels.width+x)*4,shade=Math.max(.32,Math.min(1.18,light*1.34)),channel=index=>Math.max(0,Math.min(255,Math.round(pixels.data[offset+index]*shade)));
+ const offset=(y*pixels.width+x)*4,shade=Math.max(.27,Math.min(.9,light*1.02)),luma=(pixels.data[offset]*.3+pixels.data[offset+1]*.59+pixels.data[offset+2]*.11)/255;
+ const recess=.63+.37*Math.min(1,luma*1.5),channel=index=>Math.max(0,Math.min(255,Math.round((pixels.data[offset+index]*.82+29)*shade*recess)));
  return (255<<24)|(channel(2)<<16)|(channel(1)<<8)|channel(0);
 }

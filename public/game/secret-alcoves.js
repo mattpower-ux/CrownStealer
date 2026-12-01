@@ -23,7 +23,21 @@ export function secretAlcove(d,map,{originalLayout=false,state=null}={}){
  }
  return cells.length?cells[((d.index||0)*11+d.floor*7)%cells.length]:null;
 }
-export function secretMap(d,map){if(!d.secretRoom)return map;const copy=map.map(row=>[...row]);copy[d.secretRoom.y][d.secretRoom.x]=0;if(isMossyGlobeShrine(d))for(let y=6;y<=10;y++)copy[y][1]=0;return copy;}
+export function secretAlcoves(d,map){
+ if(d.site==='minor-site'&&minorSiteDefinition(d.minorId)?.kind==='koboldCave')map=minorDungeonMap(d);
+ const first=secretAlcove({...d,secretRoom:undefined},map);
+ if(!first)return [];
+ const site=d.site==='minor-site'?minorSiteDefinition(d.minorId):null;
+ if(site?.kind!=='koboldCave')return [first];
+ const cells=[];
+ for(let y=1;y<14;y++)for(let x=1;x<14;x++){
+  if(map[y]?.[x]!==1||Math.abs(x-first.x)+Math.abs(y-first.y)<4)continue;
+  if([[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>map[y+dy]?.[x+dx]!==undefined&&map[y+dy][x+dx]!==1).length===1)cells.push({x,y});
+ }
+ const second=cells.length?cells[(site.seed+d.floor*7)%cells.length]:null;
+ return second?[first,second]:[first];
+}
+export function secretMap(d,map){if(!d.secretRoom&&!d.secretRoom2)return map;const copy=map.map(row=>[...row]);for(const room of [d.secretRoom,d.secretRoom2])if(room)copy[room.y][room.x]=0;if(isMossyGlobeShrine(d)&&d.secretRoom)for(let y=6;y<=10;y++)copy[y][1]=0;return copy;}
 export function secretRoomKey(d){
  if(isMossyGlobeShrine(d))return 'minor:'+d.minorId+':'+d.floor;
  if(isPelagosEstateDungeon(d))return 'minor:'+d.minorId+':'+d.floor;
@@ -42,16 +56,18 @@ export function secretDungeonForKey(key){
 // has initialized when treasure itself is the application's entry point.
 export function seeHiddenChance(s){return Math.min(.95,.10+effectiveAttributes(s,id=>TREASURE_ITEMS[id]).intelligence*.01+seeHiddenBonus(s));}
 export function hiddenSecretNearby(s,map){
- if(s.mode!=='dungeon'||!s.dungeon||s.dungeon.secretRoom)return null;
- const room=secretAlcove(s.dungeon,map,{state:s});
- return room&&Math.abs(room.x-s.dungeon.x)+Math.abs(room.y-s.dungeon.y)===1?room:null;
+ if(s.mode!=='dungeon'||!s.dungeon)return null;
+ const rooms=secretAlcoves(s.dungeon,map);
+ return rooms.find((room,i)=>!s.dungeon[i?'secretRoom2':'secretRoom']&&Math.abs(room.x-s.dungeon.x)+Math.abs(room.y-s.dungeon.y)===1)||null;
 }
 export function revealSecretRoom(s,room){
- s.dungeon.secretRoom={...room};s.flags['secretRoom:'+secretRoomKey(s.dungeon)]={...room};
+ const index=secretAlcoves(s.dungeon,minorDungeonMap(s.dungeon)).findIndex(r=>r.x===room.x&&r.y===room.y);
+ const second=index===1,key=secretRoomKey(s.dungeon);
+ s.dungeon[second?'secretRoom2':'secretRoom']={...room};s.flags[(second?'secretRoom2:':'secretRoom:')+key]={...room};
 }
 export function secretStash(s){
  const d=s.dungeon;
- if(!d?.secretRoom||d.site!=='minor-site')return [];
+ if((!d?.secretRoom&&!d?.secretRoom2)||d.site!=='minor-site')return [];
  if(isPelagosEstateDungeon(d))return estateSecretStash(s);
  if(isMossyGlobeShrine(d)){const id=secretRoomKey(d)+':globe-chest';return [{x:1,y:7,id,item:'small-ruby',items:['small-ruby'],gold:50,rarity:'rare',trap:false,opened:!!s.openedChests?.includes(id)}];}
  const site=minorSiteDefinition(d.minorId);
@@ -66,5 +82,8 @@ export function secretStash(s){
  }
  if(site.kind==='cemetery'){const id=secretRoomKey(d)+':secret',items=['rare-ring-'+Math.min(3,site.region+1),'small-diamond'];return [{...d.secretRoom,id,item:items[0],items,rarity:'rare',gold:120+site.region*50,trap:false,sarcophagus:true,opened:!!s.openedChests?.includes(id)}];}
  const id=secretRoomKey(d)+':secret',items=['common-lesser-healing',['small-emerald','small-pearl','small-sapphire'][site.seed%3]];
- return [{...d.secretRoom,id,item:items[0],items,rarity:'common',gold:25+site.region*10,trap:true,opened:!!s.openedChests?.includes(id)}];
+ const first=d.secretRoom?[{...d.secretRoom,id,item:items[0],items,rarity:'common',gold:25+site.region*10,trap:true,opened:!!s.openedChests?.includes(id)}]:[];
+ if(!d.secretRoom2)return first;
+ const secondId=id+'2',secondItems=['common-greater-healing','small-diamond'].filter(item=>TREASURE_ITEMS[item]);
+ return [...first,{...d.secretRoom2,id:secondId,item:secondItems[0],items:secondItems,rarity:'rare',gold:55+site.region*15,trap:false,opened:!!s.openedChests?.includes(secondId)}];
 }
