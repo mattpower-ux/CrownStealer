@@ -16,6 +16,10 @@ try{
   await page.evaluate(async scene=>{const {createGame,saveGame,minorSiteList}=await import('/game/engine.js');const s=createGame('Texture review');s.flags.royalQuest='banished';s.region=scene.region;const door=minorSiteList(s).find(site=>site.id===scene.minorId);s.x=door.x;s.y=door.y;s.mode='dungeon';s.dungeon={site:'minor-site',minorId:scene.minorId,index:scene.region*2,floor:0,x:7,y:8,dir:0,ladderLayout:1};localStorage.setItem('crownstealer-save-v1',saveGame(s));},scene);
   await page.reload();await page.locator('.studio-splash').click({timeout:800}).catch(()=>{});await page.locator('#continue-game').click();
   await page.waitForTimeout(1200);console.log('Game visible: '+await page.locator('#game:visible').count());await page.screenshot({path:`artifacts/${scene.name}-surfaces.png`,fullPage:false});
+  if(scene.name==='broken-altar'){
+   await page.getByRole('button',{name:'Turn right'}).click();await page.screenshot({path:'artifacts/broken-altar-surfaces-turned.png',fullPage:false});
+   const forward=page.getByRole('button',{name:'Move forward'});if(await forward.isEnabled()){await forward.click();await page.screenshot({path:'artifacts/broken-altar-surfaces-moved.png',fullPage:false});}
+  }
   console.log('Captured '+scene.name+'.');
   assert.equal(await page.locator('#game:visible').count(),1);await page.close();
  }

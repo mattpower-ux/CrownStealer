@@ -14,6 +14,16 @@ test('cemetery floor keeps its composite legible and anchored to world position'
  assert.notDeepEqual([turned.offset,turned.sourceY],[cemetery.offset,cemetery.sourceY]);
 });
 
+test('world-locked shrine surfaces sample the same dungeon point after a ninety-degree turn',()=>{
+ const options={tilesAcross:2,tilesDeep:1,maxTileFraction:.62,perspectiveScale:1.45,worldLocked:true};
+ const east=projection.surfaceRow({x:4.025,y:7.25,dir:1},1000,1000,900,'floor',options);
+ const south=projection.surfaceRow({x:4.75,y:6.525,dir:2},1000,1000,900,'floor',options);
+ for(const row of [east,south]){
+  assert.ok(Math.abs(row.centerU-.5)<1e-9,`expected fixed world U, got ${row.centerU}`);
+  assert.ok(Math.abs(row.centerV-.75)<1e-9,`expected fixed world V, got ${row.centerV}`);
+ }
+});
+
 test('legacy texture settings remain unchanged while Bonefield is fixed first',()=>{
  const row=projection.surfaceRow({x:4,y:7,dir:1},1600,1000,999,'floor',8);
  assert.ok(row.tileWidth<=1600*.12);

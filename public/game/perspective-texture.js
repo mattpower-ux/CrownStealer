@@ -1,16 +1,37 @@
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
 const fract=value=>value-Math.floor(value);
+const orientedTextures=new WeakMap();
 export const rayWallIsVertical=(fracX,fracY)=>Math.min(fracX,1-fracX)<=Math.min(fracY,1-fracY);
 const settingsFor=(options,legacyAlpha)=>typeof options==='number'
- ?{tilesAcross:options,tilesDeep:options,maxTileFraction:.12,perspectiveScale:1.7,alpha:legacyAlpha??.9,averageBands:false}
- :{tilesAcross:2,tilesDeep:1,maxTileFraction:.5,perspectiveScale:1.45,alpha:.9,averageBands:true,...options};
+ ?{tilesAcross:options,tilesDeep:options,maxTileFraction:.12,perspectiveScale:1.7,alpha:legacyAlpha??.9,averageBands:false,worldLocked:false}
+ :{tilesAcross:2,tilesDeep:1,maxTileFraction:.5,perspectiveScale:1.45,alpha:.9,averageBands:true,worldLocked:false,...options};
+
+function orientedTexture(image,dir){
+ if(!image||typeof document==='undefined')return image;
+ let variants=orientedTextures.get(image);if(!variants){variants=[];orientedTextures.set(image,variants);}
+ const facing=((dir??0)%4+4)%4;if(variants[facing])return variants[facing];
+ const sideways=facing===1||facing===3,canvas=document.createElement('canvas');canvas.width=sideways?image.naturalHeight:image.naturalWidth;canvas.height=sideways?image.naturalWidth:image.naturalHeight;
+ const c=canvas.getContext('2d');
+ if(facing===0){c.translate(0,canvas.height);c.scale(1,-1);}
+ else if(facing===1){c.translate(canvas.width,0);c.rotate(Math.PI/2);}
+ else if(facing===2){c.translate(canvas.width,0);c.scale(-1,1);}
+ else{c.translate(0,canvas.height);c.rotate(-Math.PI/2);}
+ c.drawImage(image,0,0);variants[facing]=canvas;return canvas;
+}
 
 export function surfaceRow(d,w,h,y,kind='floor',options={}){
- const {tilesAcross,tilesDeep,maxTileFraction,perspectiveScale}=settingsFor(options);
+ const settings=settingsFor(options),{tilesAcross,tilesDeep,maxTileFraction,perspectiveScale}=settings;
  const horizon=h*.5,span=kind==='ceiling'?horizon:h-horizon;
  const depth=Math.max(.035,Math.abs(y-horizon)/span),distance=.58/depth;
- const pixelsPerWorld=w/(distance*perspectiveScale),tileWidth=Math.max(14,Math.min(w*maxTileFraction,pixelsPerWorld/tilesAcross));
  const [dx,dy]=DIRS[d.dir]||DIRS[0],rightX=-dy,rightY=dx,px=(d.x??0)+.5,py=(d.y??0)+.5;
+ if(settings.worldLocked){
+  const centerX=px+dx*distance,centerY=py+dy*distance,centerU=fract(centerX*tilesAcross),centerV=fract(centerY*tilesDeep),sideways=d.dir===1||d.dir===3,lateralTiles=sideways?tilesDeep:tilesAcross;
+  const tileWidth=Math.max(14,Math.min(w*maxTileFraction,w/(distance*perspectiveScale*lateralTiles)));
+  const lateralPhase=d.dir===0?centerU:d.dir===1?fract(-centerV):d.dir===2?fract(-centerU):centerV;
+  const sourceY=d.dir===0?fract(-centerV):d.dir===1?centerU:d.dir===2?centerV:fract(-centerU);
+  return {tileWidth,offset:w/2-lateralPhase*tileWidth,sourceY,centerU,centerV};
+ }
+ const pixelsPerWorld=w/(distance*perspectiveScale),tileWidth=Math.max(14,Math.min(w*maxTileFraction,pixelsPerWorld/tilesAcross));
  return {tileWidth,offset:-fract((px*rightX+py*rightY)*tilesAcross)*tileWidth,sourceY:fract((px*dx+py*dy+distance)*tilesDeep)};
 }
 
@@ -22,9 +43,9 @@ export function textureSampleBand(sourceY,nextSourceY,imageHeight){
 
 export function drawPerspectiveTexture(c,image,w,h,d,kind='floor',options={},legacyAlpha){
  if(!image?.naturalWidth)return;
- const settings=settingsFor(options,legacyAlpha),alpha=settings.alpha;
+ const settings=settingsFor(options,legacyAlpha),alpha=settings.alpha,texture=settings.worldLocked?orientedTexture(image,d.dir):image;
  const horizon=Math.floor(h*.5),start=kind==='ceiling'?0:horizon,end=kind==='ceiling'?horizon:h;
  c.save();c.beginPath();c.rect(0,start,w,end-start);c.clip();c.globalAlpha=alpha;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
- for(let y=start;y<end;y+=2){const row=surfaceRow(d,w,h,y,kind,settings),next=surfaceRow(d,w,h,Math.min(end-1,y+2),kind,settings),band=settings.averageBands?textureSampleBand(row.sourceY,next.sourceY,image.naturalHeight):{y:Math.min(image.naturalHeight-2,Math.floor(row.sourceY*(image.naturalHeight-2))),height:2};let x=row.offset%row.tileWidth;if(x>0)x-=row.tileWidth;for(;x<w;x+=row.tileWidth)c.drawImage(image,0,band.y,image.naturalWidth,band.height,x,y,row.tileWidth+1,2);}
+ for(let y=start;y<end;y+=2){const row=surfaceRow(d,w,h,y,kind,settings),next=surfaceRow(d,w,h,Math.min(end-1,y+2),kind,settings),band=settings.averageBands?textureSampleBand(row.sourceY,next.sourceY,texture.height||texture.naturalHeight):{y:Math.min((texture.height||texture.naturalHeight)-2,Math.floor(row.sourceY*((texture.height||texture.naturalHeight)-2))),height:2};let x=row.offset%row.tileWidth;if(x>0)x-=row.tileWidth;for(;x<w;x+=row.tileWidth)c.drawImage(texture,0,band.y,texture.width||texture.naturalWidth,band.height,x,y,row.tileWidth+1,2);}
  c.restore();
 }
