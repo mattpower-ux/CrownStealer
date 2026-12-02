@@ -47,6 +47,10 @@ export function estateRoomArchetype(d){
 
 export function estateScenePlan(d,w,h){
  const role=estateFloorRole(d),x=Number.isInteger(d?.x)?d.x:6,y=Number.isInteger(d?.y)?d.y:6,spaceId=estateSpaceAt(d,x,y),facing=((d?.dir||0)%4+4)%4,archetype=spaceArchetype(d,spaceId,role),scale=Math.min(w,h),variant=estateNumber(d)+(d?.floor||0);
+ // Advance the camera within a room as the player walks, even where the
+ // same authored room view remains the best architectural match.
+ const approach=clamp(Math.abs(x-1)+Math.abs(y-1),0,12),viewZoom=1+approach*.025;
+ const viewFocus={x:clamp(.5+(x-7)*.012,.36,.64),y:clamp(.5+(y-7)*.012,.36,.64)};
  const directions=[[0,-1],[1,0],[0,1],[-1,0]],ahead=directions[facing],left=directions[(facing+3)%4],right=directions[(facing+1)%4];
  const forwardSpace=estateSpaceAt(d,x+ahead[0],y+ahead[1]),leftSpace=estateSpaceAt(d,x+left[0],y+left[1]),rightSpace=estateSpaceAt(d,x+right[0],y+right[1]);
  const threshold=forwardSpace&&forwardSpace!==spaceId&&estateLayout(d).thresholds.some(edge=>edge.x===x+ahead[0]&&edge.y===y+ahead[1]&&[edge.from,edge.to].includes(spaceId)&&[edge.from,edge.to].includes(forwardSpace));
@@ -67,7 +71,7 @@ export function estateScenePlan(d,w,h){
  const debris=Array.from({length:role==='cellar'?6:11},(_,i)=>({x:.08+((i*37+variant*11)%84)/100,y:.69+((i*19+variant*7)%24)/100,size:.007+(i%4)*.004,kind:i%4}));
  const lightBeams=windows.map((window,i)=>({sourceWindow:i,x:window.x,top:window.top+.04,floorX:window.x+(i?-.17:.17),floorY:.91,alpha:.075+i*.018,color:['#87bde8','#e0ba68','#b784b8'][window.palette]}));
  const casks=role==='cellar'?Array.from({length:6},(_,i)=>({x:.12+i*.15,y:.69+(i%2)*.08,size:.055})):[];
- return {role,spaceId,facing,archetype,viewRole,asset,mirror,backdropFit:'cover',foregroundOcclusion:false,vaultRibs,pillars,windows,vines,debris,lightBeams,casks};
+ return {role,spaceId,facing,archetype,viewRole,asset,mirror,backdropFit:'cover',viewZoom,viewFocus,foregroundOcclusion:false,vaultRibs,pillars,windows,vines,debris,lightBeams,casks};
 }
 
 export function estateWallPixel(face,u,v,light,role='ground'){
@@ -145,6 +149,9 @@ export function drawEstateVault(c,w,h,d){
  if(image?.complete&&image.naturalWidth>0){
   const sourceRatio=image.naturalWidth/image.naturalHeight,targetRatio=w/h;let sx=0,sy=0,sw=image.naturalWidth,sh=image.naturalHeight;
   if(sourceRatio>targetRatio){sw=image.naturalHeight*targetRatio;sx=(image.naturalWidth-sw)/2;}else{sh=image.naturalWidth/targetRatio;sy=(image.naturalHeight-sh)/2;}
+  sw/=plan.viewZoom;sh/=plan.viewZoom;
+  sx=clamp(image.naturalWidth*plan.viewFocus.x-sw/2,0,image.naturalWidth-sw);
+  sy=clamp(image.naturalHeight*plan.viewFocus.y-sh/2,0,image.naturalHeight-sh);
   c.save();if(plan.mirror){c.translate(w,0);c.scale(-1,1);}c.drawImage(image,sx,sy,sw,sh,0,0,w,h);c.restore();
  }else drawEstateFallback(c,w,h,plan.role);
  const grade=c.createLinearGradient(0,0,0,h);grade.addColorStop(0,plan.role==='cellar'?'#17120b35':'#25322610');grade.addColorStop(.62,'#00000000');grade.addColorStop(1,'#06100ad0');c.fillStyle=grade;c.fillRect(0,0,w,h);c.restore();

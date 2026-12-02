@@ -134,7 +134,8 @@ export function itemArt(item){
 }
 
 export function isMagicEquipment(item){
- return !!item&&item.id!=='dungeon-elevator'&&!item.attributeEffect&&(
+ const nonCastingBook=item&&(['book','quest'].includes(item.kind)&&!spellItem(item.id)?.spell);
+ return !!item&&!nonCastingBook&&item.id!=='dungeon-elevator'&&!item.attributeEffect&&(
   item.kind==='scroll'||item.kind==='wand'||item.shape==='scroll'||['horn-of-help','horn-ship-summoning'].includes(item.id)
  );
 }
