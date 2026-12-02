@@ -5,6 +5,7 @@ import {MAINLAND_TOWNS as TOWNS} from '../public/game/content.js';
 import {merchantFor} from '../public/game/merchant-catalog.js';
 import {stockForMerchant} from '../public/game/merchant-inventory.js';
 import {atTownPlace} from './town-fixture.js';
+import {dungeonChestExplosionDamage} from '../public/game/chest-traps.js';
 const dungeon=(index=0,floor=0)=>({...createGame('Chest seeker'),region:Math.floor(index/2),mode:'dungeon',dungeon:{index,floor,x:1,y:1,dir:2}});
 test('exact 5/15/20/60 percent mutually exclusive chest rarity boundaries',()=>{const counts={};for(let n=0;n<10000;n++){const k=rarityFor(n/10000);counts[k]=(counts[k]||0)+1;}assert.deepEqual(counts,{legendary:500,epic:1500,rare:2000,common:6000});});
 test('treasure includes weapon and jewelry variants alongside consumables',()=>{const items=Object.values(TREASURE_ITEMS).filter(i=>!i.encounterOnly&&!i.alien&&!i.lowLoot&&i.kind!=='gem'&&i.kind!=='quest'&&!i.healsToHalf);assert.ok(items.length>=720);for(const [kind,count] of Object.entries({weapon:248,potion:117,wand:84,scroll:24}))assert.ok(items.filter(i=>i.kind===kind).length>=count,kind);const families=new Set(items.filter(i=>i.kind==='weapon').map(i=>i.family));for(const family of ['mace','sword','spear','axe'])assert.ok(families.has(family),family);});
@@ -53,20 +54,22 @@ test('visible chests open by identity while locked chests request a lock pick',(
   else{assert.ok(next.openedChests.includes(chest.id));for(const id of chest.items)assert.ok(next.bag.includes(id));}
  }
 });
-test('failed lock picks cause minor damage and explosions destroy their contents',()=>{
- let trapped,exploded;
- for(let seed=0;seed<2000&&(!trapped||!exploded);seed++){
+test('every failed dungeon lock pick explodes, destroys its contents, and scales damage by floor',()=>{
+ let exploded=0;
+ for(let seed=0;seed<2000&&!exploded;seed++){
   let s=dungeon();s.treasureSeed=seed;s.rng=seed;
   const chest=dungeonChests(s,dungeonMap(s.dungeon)).find(chest=>chest.locked);if(!chest)continue;
   const map=dungeonMap(s.dungeon),approach=[[0,-1,2],[1,0,3],[0,1,0],[-1,0,1]].map(([dx,dy,dir])=>({x:chest.x+dx,y:chest.y+dy,dir})).find(p=>map[p.y]?.[p.x]!==undefined&&map[p.y][p.x]!==1);if(!approach)continue;Object.assign(s.dungeon,approach);
-  s=act(s,{type:'inspectChest',id:chest.id});const hp=s.hp,bag=[...s.bag],gold=s.gold;
-  s=act(s,{type:'pickChestLock',id:chest.id});
-  if(s.log.at(-1)?.includes('trap springs'))trapped={s,chest,hp};
-  if(s.log.at(-1)?.includes('explodes')){exploded={s,chest,hp,bag,gold};assert.ok(s.openedChests.includes(chest.id));assert.deepEqual(s.bag,bag);assert.equal(s.gold,gold);}
+  s=act(s,{type:'inspectChest',id:chest.id});const hp=s.hp,bag=[...s.bag],gold=s.gold,events=[];
+  s=act(s,{type:'pickChestLock',id:chest.id},events);
+  if(s.flags['chestUnlocked:'+chest.id])continue;
+  exploded++;
+  assert.match(s.log.at(-1),/explodes/);
+  assert.ok(s.openedChests.includes(chest.id));assert.deepEqual(s.bag,bag);assert.equal(s.gold,gold);
+  assert.equal(events.find(event=>event.kind==='chestExplosion')?.amount,hp-s.hp);
  }
- assert.ok(trapped&&exploded);
- assert.ok(trapped.s.hp<trapped.hp&&trapped.s.hp>=trapped.hp-20);
- assert.ok(exploded.s.hp<exploded.hp&&exploded.s.hp>=exploded.hp-20);
+ assert.ok(exploded>0);
+ assert.ok(dungeonChestExplosionDamage({region:3,dungeon:{floor:9}},0)>dungeonChestExplosionDamage({region:0,dungeon:{floor:0}},.99)*4);
 });
 test('all towns sell specialist stock, only wizards buy jewelry, and equipped items and relics cannot be sold',()=>{
   const ring='common-ring-1',relic='tithe-vault';

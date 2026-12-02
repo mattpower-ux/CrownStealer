@@ -1,4 +1,5 @@
 import {shipyardProfile} from './shipyard-view.js';
+import {dungeonChestExplosionDamage} from './chest-traps.js';
 import {DAVEY_JONES_ID,DROWNED_ADMIRAL_CUTLASS,HAUNTED_SHIPYARD_AREA,HAUNTED_SHIPYARD_ID,hauntedShipyardMap,isHauntedShipyardDungeon} from './haunted-shipyard.js';
 import {triggerKoboldSnare,koboldSnareAction,validKoboldSnare} from './kobold-snare.js';
 import {silverAcornAction,silverTree,validSilverAcorn} from './silver-acorn.js';
@@ -983,9 +984,10 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
   const id=s.flags.pendingChestLock;if(!id||a.id&&a.id!==id)return s;const chest=chestInView(id);if(!chest){delete s.flags.pendingChestLock;return s;}
   const chance=Math.min(.9,.25+effectiveAttributes(s,itemById).dexterity/150+rareGearEffect(s,'disarmBonus'));
   if(rand(s)<chance){s.flags['chestUnlocked:'+id]=true;note(s,'The lock clicks open.');openDungeonChest(chest);return s;}
-  const damage=2+s.region*2+Math.floor((s.dungeon.floor||0)/3)+Math.floor(rand(s)*5);s.hp=Math.max(0,s.hp-damage);
-  if(rand(s)<.5){delete s.flags.pendingChestLock;note(s,'A lock trap springs! You take '+damage+' damage. The chest remains locked.');}
-  else{s.openedChests??=[];s.openedChests.push(id);s.flags['chestDestroyed:'+id]=true;delete s.flags.pendingChestLock;note(s,'The chest explodes! You take '+damage+' damage, and everything inside is destroyed.');}
+  const damage=dungeonChestExplosionDamage(s,rand(s));s.hp=Math.max(0,s.hp-damage);
+  s.openedChests??=[];s.openedChests.push(id);s.flags['chestDestroyed:'+id]=true;delete s.flags.pendingChestLock;
+  events.push({kind:'chestExplosion',target:'hero',amount:damage,hpAfter:s.hp,sound:'chestExplosion',message:'The chest explodes!'});
+  note(s,'The chest explodes! You take '+damage+' damage, and everything inside is destroyed.');
   if(!s.hp)recover(s,events);return s;
  }
  if(a.type==='cancelChestLock'){delete s.flags.pendingChestLock;return s;}
