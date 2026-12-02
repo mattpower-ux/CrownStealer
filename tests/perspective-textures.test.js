@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as projection from '../public/game/perspective-texture.js';
 import {dwarvenPanelSamplePosition,dwarvenBannerPlacement,dwarvenWallTreatment,DWARVEN_RAY_STEP} from '../public/game/dwarven-textures.js';
-import {cemeteryPanelSamplePosition,CEMETERY_RAY_STEP} from '../public/game/cemetery-textures.js';
+import {cemeteryPanelSamplePosition,cemeteryFallbackWallPixel,CEMETERY_RAY_STEP} from '../public/game/cemetery-textures.js';
 
 test('cemetery floor keeps its composite legible and anchored to world position',()=>{
  const dungeon={x:4.37,y:7.21,dir:1};
@@ -86,6 +86,14 @@ test('cemetery wall sampling stays clear of both atlas dividers',()=>{
   assert.ok(last.y<(top+height/2)-10);
  }
  assert.equal(CEMETERY_RAY_STEP,1,'near cemetery walls render at full horizontal resolution');
+});
+
+test('cemetery walls use dark stone while their image is loading',()=>{
+ for(const kind of [0,1,2,3])for(const u of [.1,.5,.9])for(const v of [.1,.5,.9]){
+  const pixel=cemeteryFallbackWallPixel(kind,u,v,.8),red=pixel&255,green=(pixel>>>8)&255,blue=(pixel>>>16)&255;
+  assert.ok(red<100&&green<100&&blue<100,'loading surface must never resemble white marble');
+  assert.ok(green>=red&&green>=blue);
+ }
 });
 
 test('dwarven wall sampling stays out of atlas divider gutters',()=>{

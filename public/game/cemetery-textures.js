@@ -15,4 +15,11 @@ export function cemeteryPanelSamplePosition(kind,u,v,width,height){
  };
 }
 
+export function cemeteryFallbackWallPixel(kind,u,v,light){
+ const course=Math.floor(v*5),mortar=(v*5)%1<.035||(u*4+(course%2)*.5)%1<.025;
+ const grain=Math.sin(u*83+v*137+kind*17)*5+Math.sin(u*211-v*79)*3;
+ const shade=Math.max(.25,Math.min(1.15,light*1.35));
+ const stone=mortar?34:70+grain,red=Math.floor(stone*.88*shade),green=Math.floor(stone*.94*shade),blue=Math.floor(stone*.91*shade);
+ return (255<<24)|(blue<<16)|(green<<8)|red;
+}
 export function cemeteryWallPixel(kind,u,v,light){const source=load('wall','/assets/cemetery-walls-four.png');if(!source)return null;if(!wallPixels){const canvas=document.createElement('canvas');canvas.width=source.naturalWidth;canvas.height=source.naturalHeight;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(source,0,0);wallPixels=context.getImageData(0,0,canvas.width,canvas.height);}const data=wallPixels,{x,y}=cemeteryPanelSamplePosition(kind,u,v,data.width,data.height),k=(y*data.width+x)*4,shade=Math.max(.25,Math.min(1.15,light*1.35));return (255<<24)|(Math.min(255,Math.floor(data.data[k+2]*shade))<<16)|(Math.min(255,Math.floor(data.data[k+1]*shade))<<8)|Math.min(255,Math.floor(data.data[k]*shade));}
