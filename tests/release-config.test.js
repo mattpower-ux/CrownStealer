@@ -9,7 +9,7 @@ test('Android 0.9.56 build and direct-download page agree',async()=>{
   read('../package.json'),read('../android/AndroidManifest.xml'),read('../scripts/build-android.ps1'),read('../scripts/prepare-site.mjs'),read('../docs/download.html'),
  ]);
  const metadata=JSON.parse(pkg);
- assert.equal(metadata.version,'0.9.59');
+ assert.equal(metadata.version,'0.9.60');
  assert.equal(metadata.apkVersion,'0.9.56');
  assert.match(manifest,/android:versionCode="75"/);
  assert.match(manifest,/android:versionName="0\.9\.56"/);
