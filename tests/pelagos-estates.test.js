@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {minorSiteDefinition} from '../public/game/minor-sites.js';
 import {TREASURE_ITEMS} from '../public/game/treasure.js';
 import {createGame,loadGame,saveGame} from '../public/game/engine.js';
+import {createHash} from 'node:crypto';
+import * as estateModule from '../public/game/pelagos-estates.js';
 import {
  PELAGOS_ESTATE_NAMES,
  estateContainers,
@@ -115,6 +117,23 @@ test('estate cellars carry the strongest ordinary rewards and secrets are archit
 });
 
 test('legacy Pelagos cemetery-light flags remain harmless and loadable',()=>{const s=createGame();s.flags.cemeteryTorches=['minor-r1-1:0:2:3','minor-r1-10:3:7:8'];const loaded=loadGame(saveGame(s));assert.deepEqual(loaded.flags.cemeteryTorches,s.flags.cemeteryTorches);});
+
+test('estate layouts retain the saved walkable grid and assign every cell to one stable space',()=>{
+ assert.equal(typeof estateModule.estateLayout,'function');
+ assert.equal(typeof estateModule.estateSpaceAt,'function');
+ const known=[['minor-r1-1',0,'71343e5d9f24e64a'],['minor-r1-1',1,'47d7e4abc92d108c'],['minor-r1-10',0,'ecff6ffabf54e10f']];
+ for(const [minorId,floor,hash] of known){const d={site:'minor-site',minorId,floor},layout=estateModule.estateLayout(d);assert.equal(createHash('sha256').update(JSON.stringify(layout.map)).digest('hex').slice(0,16),hash);}
+ for(const minorId of estateIds){const site=minorSiteDefinition(minorId);for(let floor=0;floor<site.floors;floor++){
+  const d={site:'minor-site',minorId,floor},layout=estateModule.estateLayout(d),seen=new Set();
+  assert.deepEqual(estateModule.estateLayout(d),layout);
+  assert.equal(layout.map[1][1],3);assert.equal(layout.map[13][13],2);
+  for(const space of layout.spaces)for(const cell of space.cells){const key=cell.x+','+cell.y;assert.ok(!seen.has(key),`${minorId}:${floor} duplicate ${key}`);seen.add(key);assert.equal(estateModule.estateSpaceAt(d,cell.x,cell.y),space.id);}
+  assert.equal(seen.size,connected(layout.map).size);
+  for(const threshold of layout.thresholds){assert.ok(seen.has(threshold.x+','+threshold.y));assert.notEqual(threshold.from,threshold.to);assert.ok(layout.spaces.some(space=>space.id===threshold.from));assert.ok(layout.spaces.some(space=>space.id===threshold.to));}
+ }}
+ assert.equal(estateModule.estateSpaceAt({site:'minor-site',minorId:'minor-r0-2',floor:0},1,1),null);
+ assert.equal(estateModule.estateSpaceAt({site:'minor-site',minorId:'minor-r1-1',floor:0},-1,1),null);
+});
 
 test('abandoned mansion rooms plan architectural features with depth-aware decay',()=>{
  const d={site:'minor-site',minorId:'minor-r1-1',floor:0};

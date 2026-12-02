@@ -42,7 +42,7 @@ function carve(map,left,top,right,bottom){
  for(let y=Math.max(1,top);y<=Math.min(13,bottom);y++)for(let x=Math.max(1,left);x<=Math.min(13,right);x++)map[y][x]=0;
 }
 
-export function estateDungeonMap(d){
+function baseEstateDungeonMap(d){
  const map=Array.from({length:15},()=>Array(15).fill(1)),role=estateFloorRole(d);
  if(!role)return map;
  const variant=(ESTATE_INDEX.get(d.minorId)+d.floor)%4;
@@ -66,6 +66,63 @@ export function estateDungeonMap(d){
  map[1][1]=3;map[13][13]=2;
  return map;
 }
+
+const ABOVE_SPACES=[
+ ['entrance-hall','Entrance Hall'],['great-hall','Great Hall'],['gallery-wing','Gallery Wing'],
+ ['residential-wing','Residential Wing'],['stair-chamber','Stair Chamber'],['carved-corridor','Carved Corridor'],
+];
+const CELLAR_SPACES=[
+ ['entrance-vault','Entrance Vault'],['central-vault','Central Vault'],['storage-room','Storage Room'],
+ ['service-room','Service Room'],['stair-vault','Stair Vault'],['west-aisle','West Aisle'],['east-aisle','East Aisle'],
+];
+
+function estateSpaceId(role,x,y){
+ if(role==='cellar'){
+  if(x<=4&&y<=4)return 'entrance-vault';
+  if(x>=10&&y>=10)return 'stair-vault';
+  if(y<=5)return 'storage-room';
+  if(y>=11)return 'service-room';
+  if(x<=4)return 'west-aisle';
+  if(x>=11)return 'east-aisle';
+  return 'central-vault';
+ }
+ if(x<=5&&y<=4)return 'entrance-hall';
+ if(x>=10&&y>=10)return 'stair-chamber';
+ if(x>=9&&y<=7)return 'gallery-wing';
+ if(x<=8&&y>=9)return 'residential-wing';
+ if(x>=9&&y>=8&&y<=9||x>=6&&x<=8&&y>=3&&y<=5)return 'carved-corridor';
+ return 'great-hall';
+}
+
+export function estateLayout(d){
+ const map=baseEstateDungeonMap(d),role=estateFloorRole(d);
+ if(!role)return {map,spaces:[],thresholds:[]};
+ const definitions=role==='cellar'?CELLAR_SPACES:ABOVE_SPACES;
+ const spaces=definitions.map(([id,name])=>({id,name,role,cells:[]}));
+ const byId=new Map(spaces.map(space=>[space.id,space]));
+ const owners=Array.from({length:map.length},()=>Array(map.length).fill(null));
+ for(let y=1;y<map.length-1;y++)for(let x=1;x<map[y].length-1;x++)if(map[y][x]!==1){
+  const id=estateSpaceId(role,x,y);owners[y][x]=id;byId.get(id).cells.push({x,y});
+ }
+ const thresholds=[];
+ for(let y=1;y<map.length-1;y++)for(let x=1;x<map[y].length-1;x++){
+  const id=owners[y][x];if(!id)continue;
+  for(const [nx,ny] of [[x+1,y],[x,y+1]]){
+   const other=owners[ny]?.[nx];if(!other||other===id)continue;
+   thresholds.push({x:nx,y:ny,from:id,to:other});
+  }
+ }
+ return {map,spaces:spaces.filter(space=>space.cells.length),thresholds};
+}
+
+export function estateSpaceAt(d,x,y){
+ if(!Number.isInteger(x)||!Number.isInteger(y))return null;
+ const layout=estateLayout(d);
+ if(layout.map[y]?.[x]===undefined||layout.map[y][x]===1)return null;
+ return layout.spaces.find(space=>space.cells.some(cell=>cell.x===x&&cell.y===y))?.id||null;
+}
+
+export function estateDungeonMap(d){return estateLayout(d).map;}
 
 function openCells(map){
  const cells=[];
