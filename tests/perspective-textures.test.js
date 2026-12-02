@@ -32,6 +32,21 @@ test('world-locked surfaces advance through a texture instead of repeating every
  assert.notDeepEqual([after.centerU,after.centerV],[before.centerU,before.centerV]);
 });
 
+test('floor and ceiling sampling converges with distance and stays fixed in world space',()=>{
+ const options={perspectiveScale:1.45,worldLocked:true,worldPeriod:2.75};
+ const center=projection.surfaceWorldPoint({x:4,y:7,dir:0},1000,1000,500,900,options);
+ const nearLeft=projection.surfaceWorldPoint({x:4,y:7,dir:0},1000,1000,0,900,options);
+ const farLeft=projection.surfaceWorldPoint({x:4,y:7,dir:0},1000,1000,0,550,options);
+ assert.equal(center.x,4.5);
+ assert.ok(nearLeft.x>farLeft.x,'the visible world width grows with distance');
+ assert.ok(farLeft.distance>nearLeft.distance);
+ const rotated=projection.surfaceWorldPoint({x:4,y:7,dir:1},1000,1000,500,900,options);
+ assert.equal(rotated.x,4.5+center.distance);
+ assert.equal(rotated.y,7.5);
+ const ceiling=projection.surfaceWorldPoint({x:4,y:7,dir:0},1000,1000,500,100,options);
+ assert.deepEqual(ceiling,center,'matching ceiling and floor rows map to the same horizontal world point');
+});
+
 test('legacy texture settings remain unchanged while Bonefield is fixed first',()=>{
  const row=projection.surfaceRow({x:4,y:7,dir:1},1600,1000,999,'floor',8);
  assert.ok(row.tileWidth<=1600*.12);

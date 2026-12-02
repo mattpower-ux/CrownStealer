@@ -1,6 +1,7 @@
 const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];
 const fract=value=>value-Math.floor(value);
 const orientedTextures=new WeakMap();
+const sourcePixels=new WeakMap();
 export const rayWallIsVertical=(fracX,fracY)=>Math.min(fracX,1-fracX)<=Math.min(fracY,1-fracY);
 const settingsFor=(options,legacyAlpha)=>typeof options==='number'
  ?{tilesAcross:options,tilesDeep:options,maxTileFraction:.12,perspectiveScale:1.7,alpha:legacyAlpha??.9,averageBands:false,worldLocked:false,worldPeriod:null,rowStep:2}
@@ -37,6 +38,40 @@ export function surfaceRow(d,w,h,y,kind='floor',options={}){
  return {tileWidth,offset:-fract((px*rightX+py*rightY)*tilesAcross)*tileWidth,sourceY:fract((px*dx+py*dy+distance)*tilesDeep)};
 }
 
+export function surfaceWorldPoint(d,w,h,x,y,options={}){
+ const settings=settingsFor(options),span=h*.5,depth=Math.max(.035,Math.abs(y-span)/span);
+ const distance=.58/depth,[dx,dy]=DIRS[d.dir]||DIRS[0];
+ const lateral=(x/w-.5)*distance*settings.perspectiveScale;
+ return {x:(d.x??0)+.5+dx*distance-dy*lateral,y:(d.y??0)+.5+dy*distance+dx*lateral,distance};
+}
+
+function pixelsFor(image){
+ let pixels=sourcePixels.get(image);if(pixels)return pixels;
+ const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+ const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0);
+ pixels=context.getImageData(0,0,canvas.width,canvas.height);sourcePixels.set(image,pixels);return pixels;
+}
+
+function drawWorldLockedTexture(c,image,w,h,d,kind,settings){
+ const source=pixelsFor(image),period=settings.worldPeriod||1,half=Math.floor(h*.5);
+ const start=kind==='ceiling'?0:half,end=kind==='ceiling'?half:h;
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=end-start;
+ const context=canvas.getContext('2d');const output=context.createImageData(w,end-start);
+ const [dx,dy]=DIRS[d.dir]||DIRS[0];
+ for(let row=0;row<end-start;row++){
+  const origin=surfaceWorldPoint(d,w,h,0,start+row+.5,settings);
+  const lateralStep=origin.distance*settings.perspectiveScale/w;
+  let worldX=origin.x,worldY=origin.y;
+  for(let col=0;col<w;col++){
+   const sourceX=Math.floor(fract(worldX/period)*source.width),sourceY=Math.floor(fract(worldY/period)*source.height);
+   const from=(sourceY*source.width+sourceX)*4,to=(row*w+col)*4;
+   output.data[to]=source.data[from];output.data[to+1]=source.data[from+1];output.data[to+2]=source.data[from+2];output.data[to+3]=255;
+   worldX-=dy*lateralStep;worldY+=dx*lateralStep;
+  }
+ }
+ context.putImageData(output,0,0);c.save();c.globalAlpha=settings.alpha;c.drawImage(canvas,0,start);c.restore();
+}
+
 export function textureSampleBand(sourceY,nextSourceY,imageHeight){
  let delta=Math.abs(nextSourceY-sourceY);delta=Math.min(delta,1-delta);
  const height=Math.max(4,Math.min(Math.floor(imageHeight*.3),Math.ceil(delta*imageHeight)+4));
@@ -45,7 +80,11 @@ export function textureSampleBand(sourceY,nextSourceY,imageHeight){
 
 export function drawPerspectiveTexture(c,image,w,h,d,kind='floor',options={},legacyAlpha){
  if(!image?.naturalWidth)return;
- const settings=settingsFor(options,legacyAlpha),alpha=settings.alpha,texture=settings.worldLocked?orientedTexture(image,d.dir):image;
+ const settings=settingsFor(options,legacyAlpha),alpha=settings.alpha;
+ if(settings.worldLocked&&typeof document!=='undefined'){
+  drawWorldLockedTexture(c,image,w,h,d,kind,settings);return;
+ }
+ const texture=settings.worldLocked?orientedTexture(image,d.dir):image;
  const horizon=Math.floor(h*.5),start=kind==='ceiling'?0:horizon,end=kind==='ceiling'?horizon:h;
  c.save();c.beginPath();c.rect(0,start,w,end-start);c.clip();c.globalAlpha=alpha;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
  const rowStep=Math.max(1,Math.floor(settings.rowStep));
