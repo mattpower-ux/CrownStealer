@@ -19,6 +19,12 @@ test('cemetery skeletons and grave ghouls select distinct grounded encounter art
  assert.equal(cemeteryMonsterArt({speciesId:'depth-0-skeleton-warrior'}),'skeleton');
  assert.equal(cemeteryMonsterArt({speciesId:'depth-6-grave-ghoul'}),'ghoul');
  assert.notEqual(cemeteryMonsterArt({speciesId:'depth-1-skeleton-warrior'}),cemeteryMonsterArt({speciesId:'depth-1-grave-ghoul'}));
+ assert.deepEqual(DEPTH_SPECIES.find(species=>species.id==='depth-0-skeleton-warrior').art,{sheet:'monsters-depth',index:5});
+ const s=createGame();s.mode='dungeon';s.dungeon={site:'minor-site',minorId:'minor-r0-2',floor:0,x:1,y:1,dir:0};
+ const skeleton=minorResidents(s).find(resident=>resident.name==='Cemetery Skeleton');
+ Object.assign(s.dungeon,{x:skeleton.x,y:skeleton.y});
+ assert.equal(startMinorResident(s,'move',()=>{}),true);
+ assert.deepEqual(s.enemy.art,{sheet:'monsters-depth',index:5});
 });
 
 test('spectral cemetery species retain their own spectral artwork',()=>{

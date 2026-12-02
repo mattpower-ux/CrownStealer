@@ -74,7 +74,6 @@ import {drawOceanBuilding} from './ocean-buildings.js';
 import {drawSaltChoirIcon} from './salt-choir-art.js';
 
 import {shipWallInk} from './spaceship-scenery.js';
-import {cemeteryMonsterArt,cemeterySkeletonProfile} from './dungeon-populations.js';
 
 import {SEWER_WALL,drawSewerChannel} from './sewer-scenery.js';
 import {drawSewerGrateFloor,isSewerDungeon} from './sewer-floor-texture.js';
@@ -1247,11 +1246,6 @@ const ghostDragon=new Image();ghostDragon.src='/assets/ghost-dragon.webp';
 const firedrakSprites=new Image();firedrakSprites.src='/assets/firedrak-monsters.webp';monsterAtlases['firedrak-monsters']=firedrakSprites;
 const briarPortraits=Object.fromEntries(['andros','lizard-thegn'].map(id=>{const img=new Image();img.src='/assets/'+id+'.webp';return [id,img];}));
 const caveTrollVariants=['cave-troll-eyepatch.webp','cave-troll-shaggy.webp','cave-troll-scarred.webp'].map(file=>{const img=new Image();img.src='/assets/'+file;return img;});
-const cemeterySkeletonAvatar=new Image();cemeterySkeletonAvatar.src='/assets/cemetery-skeleton.png?v=20261123c';
-function drawCemeterySkeleton(c,x,y,w,h){
- if(!cemeterySkeletonAvatar.complete||!cemeterySkeletonAvatar.naturalWidth)return false;
- c.save();c.shadowColor='#000b';c.shadowBlur=Math.max(3,w*.04);c.drawImage(cemeterySkeletonAvatar,x,y,w,h);c.restore();return true;
-}
 function drawCemeteryGhoul(c,x,y,w,h){
  c.save();c.translate(x+w*.5,y+h*.53);c.scale(Math.min(w,h),Math.min(w,h));
  c.fillStyle='#171c17';c.beginPath();c.ellipse(0,.39,.31,.055,0,0,Math.PI*2);c.fill();
@@ -1264,8 +1258,6 @@ function drawCemeteryGhoul(c,x,y,w,h){
  c.restore();
 }
 export function paintMonster(c,enemy,x,y,w,h,dungeonIndex=0,variantIndex=0){
- const cemeteryArt=cemeteryMonsterArt(enemy);
- if(cemeteryArt==='skeleton'&&drawCemeterySkeleton(c,x,y,w,h))return true;
  const briar=briarPortraits[enemy.speciesId==='kerrbear'?'andros':enemy.speciesId];
  if(briar?.complete&&briar.naturalWidth){
   const scale=Math.min(w/briar.naturalWidth,h/briar.naturalHeight),width=briar.naturalWidth*scale,height=briar.naturalHeight*scale;
@@ -1291,7 +1283,7 @@ export function paintMonster(c,enemy,x,y,w,h,dungeonIndex=0,variantIndex=0){
 
  }
 
- const crop=monsterBounds.get(key)||{x:art.index%cols*sw,y:Math.floor(art.index/cols)*sh,width:sw,height:sh};
+ const crop=art.sheet==='monsters-depth'&&art.index===5?{x:410,y:368,width:350,height:357}:monsterBounds.get(key)||{x:art.index%cols*sw,y:Math.floor(art.index/cols)*sh,width:sw,height:sh};
 
  const scale=Math.min(w/crop.width,h/crop.height),dw=crop.width*scale,dh=crop.height*scale;
 

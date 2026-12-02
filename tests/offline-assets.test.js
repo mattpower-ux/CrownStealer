@@ -17,7 +17,7 @@ test('Pelagos estate delivery advances the offline cache generation',async()=>{c
 
 test('authored High Elf estate rooms are available offline',async()=>{
  const source=await readFile(new URL('../public/sw.js',import.meta.url),'utf8'),files=runInNewContext(source+';[...FILES,...EXTRA_FILES,...NEW_FILES]',{self:{addEventListener(){}}});
- assert.match(source,/const CACHE='embers-v303'/);
+ assert.match(source,/const CACHE='embers-v304'/);
  assert.match(source,/\/assets\/twinklestar-material-atlas\.png/);
  for(const name of ['grand-stair-hall','conservatory','sculpture-atrium','portrait-gallery','library-study','ruined-ballroom','carved-corridor','service-vault'])assert.ok(files.includes('/assets/estate-'+name+'.webp'),name);
  for(const file of ['/assets/estate-corridor-turn.webp','/assets/estate-room-threshold.webp','/assets/estate-hall-side-wall.webp','/assets/estate-hall-rear-wall.webp','/assets/estate-wall-material.webp','/assets/coffin-variants-open.webp','/assets/coffin-variants-closed.webp','/assets/sfx-chest-explosion.mp3'])assert.ok(files.includes(file),file);
