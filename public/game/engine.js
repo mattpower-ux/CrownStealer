@@ -986,8 +986,9 @@ if(a.type==='acknowledgeDragon'){delete s.flags.dragonGreeting;delete s.flags.dr
   if(rand(s)<chance){s.flags['chestUnlocked:'+id]=true;note(s,'The lock clicks open.');openDungeonChest(chest);return s;}
   const damage=dungeonChestExplosionDamage(s,rand(s));s.hp=Math.max(0,s.hp-damage);
   s.openedChests??=[];s.openedChests.push(id);s.flags['chestDestroyed:'+id]=true;delete s.flags.pendingChestLock;
-  events.push({kind:'chestExplosion',target:'hero',amount:damage,hpAfter:s.hp,sound:'chestExplosion',message:'The chest explodes!'});
-  note(s,'The chest explodes! You take '+damage+' damage, and everything inside is destroyed.');
+  const container=isCemeteryDungeon(s.dungeon)?'coffin':'chest';
+  events.push({kind:'chestExplosion',target:'hero',amount:damage,hpAfter:s.hp,sound:'chestExplosion',container,message:'The '+container+' explodes!'});
+  note(s,'The '+container+' explodes! You take '+damage+' damage, and everything inside is destroyed.');
   if(!s.hp)recover(s,events);return s;
  }
  if(a.type==='cancelChestLock'){delete s.flags.pendingChestLock;return s;}

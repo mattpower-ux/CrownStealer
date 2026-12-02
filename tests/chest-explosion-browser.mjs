@@ -30,6 +30,9 @@ try{
  if(await page.locator('#continue-game').isVisible())await page.locator('#continue-game').click();
  await page.getByRole('button',{name:'PICK LOCK',exact:true}).click();
  await page.locator('.chest-explosion').waitFor();
+ assert.match(await page.locator('.chest-explosion strong').textContent(),/CREAKS/);
+ assert.equal(await page.locator('.chest-explosion').evaluate(el=>el.classList.contains('is-creaking')),true);
+ await page.waitForFunction(()=>document.querySelector('.chest-explosion')?.classList.contains('is-booming'),null,{timeout:5000});
  assert.match(await page.locator('.chest-explosion strong').textContent(),/DAMAGE/);
  assert.notEqual(await page.locator('.chest-explosion-burst').evaluate(el=>getComputedStyle(el).animationName),'none');
  await page.screenshot({path:'artifacts/chest-explosion.png'});

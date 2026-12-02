@@ -1512,10 +1512,13 @@ function playCombat(before,events,approach){
 function showAlienExplosion(message){const overlay=document.createElement('div');overlay.className='alien-explosion';overlay.setAttribute('role','alert');const text=document.createElement('strong');text.textContent=message;overlay.append(text);document.body.append(overlay);setTimeout(()=>overlay.remove(),2500);}
 function showChestExplosion(event){
  document.querySelector('.chest-explosion')?.remove();
- const overlay=document.createElement('div');overlay.className='chest-explosion';overlay.setAttribute('role','alert');
+ const overlay=document.createElement('div');overlay.className='chest-explosion is-creaking';overlay.setAttribute('role','alert');
  overlay.innerHTML='<div class="chest-explosion-burst" aria-hidden="true"></div><div class="chest-explosion-sparks" aria-hidden="true"></div><strong></strong>';
- overlay.querySelector('strong').textContent=`CHEST EXPLODES · ${event.amount} DAMAGE`;
- document.body.append(overlay);setTimeout(()=>overlay.remove(),1500);
+ const container=(event.container||'chest').toUpperCase();
+ overlay.querySelector('strong').textContent=`${container} CREAKS...`;
+ document.body.append(overlay);
+ setTimeout(()=>{if(!overlay.isConnected)return;overlay.classList.remove('is-creaking');overlay.classList.add('is-booming');overlay.querySelector('strong').textContent=`${container} EXPLODES · ${event.amount} DAMAGE`;},2480);
+ setTimeout(()=>overlay.remove(),4000);
 }
 function showVictory(){document.querySelector('.victory-announcement')?.remove();const banner=document.createElement('div');banner.className='victory-announcement';banner.setAttribute('role','status');banner.textContent='VICTORY!';document.body.append(banner);setTimeout(()=>banner.remove(),2500);}
 

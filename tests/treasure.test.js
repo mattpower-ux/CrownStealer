@@ -67,6 +67,7 @@ test('every failed dungeon lock pick explodes, destroys its contents, and scales
   assert.match(s.log.at(-1),/explodes/);
   assert.ok(s.openedChests.includes(chest.id));assert.deepEqual(s.bag,bag);assert.equal(s.gold,gold);
   assert.equal(events.find(event=>event.kind==='chestExplosion')?.amount,hp-s.hp);
+  assert.equal(events.find(event=>event.kind==='chestExplosion')?.container,'coffin');
  }
  assert.ok(exploded>0);
  assert.ok(dungeonChestExplosionDamage({region:3,dungeon:{floor:9}},0)>dungeonChestExplosionDamage({region:0,dungeon:{floor:0}},.99)*4);

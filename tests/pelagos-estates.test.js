@@ -26,6 +26,11 @@ test('estate minimap colors distinguish rooms and thresholds',()=>{
  assert.notEqual(estateModule.estateMinimapColor('entrance-hall'),estateModule.estateMinimapColor('great-hall'));
  assert.notEqual(estateModule.estateMinimapColor('gallery-wing'),estateModule.estateMinimapColor('carved-corridor'));
 });
+test('estate room boundaries mark a few distinct archways',()=>{
+ const d={site:'minor-site',minorId:'minor-r1-7',floor:0},layout=estateModule.estateLayout(d);
+ assert.ok(layout.thresholds.length<25,'broad open boundaries do not become rows of identical doors');
+ assert.ok(layout.thresholds.length>4,'major room connections remain marked');
+});
 test('estate containers sit beside walls away from room thresholds',()=>{
  for(const minorId of estateIds)for(const floor of [0,1]){
   const d={site:'minor-site',minorId,floor},layout=estateModule.estateLayout(d),state={...createGame(),dungeon:d},thresholds=new Set(layout.thresholds.map(p=>`${p.x},${p.y}`));

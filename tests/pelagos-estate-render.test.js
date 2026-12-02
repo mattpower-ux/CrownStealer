@@ -70,6 +70,13 @@ test('estate scene uses map-facing walls and corridor openings instead of one ba
  const corridor={...d,x:11,y:9};
  assert.ok(['corridor-straight','corridor-turn','room-threshold'].includes(estateScenePlan({...corridor,dir:1},1600,900).viewRole));
 });
+test('turning through the Elarion hall changes the visible architecture',()=>{
+ const d={site:'minor-site',minorId:'minor-r1-7',floor:0,x:6,y:6};
+ const views=[0,1,2,3].map(dir=>estateScenePlan({...d,dir},1600,900));
+ assert.equal(new Set(views.map(view=>`${view.asset}:${view.mirror}`)).size,4);
+ assert.equal(views[1].viewRole,'hall-side-wall');
+ assert.equal(views[3].mirror,true);
+});
 
 test('preloading estate art invalidates the render cache when an image loads',async()=>{
  assert.equal(typeof estateRender.preloadEstateFloorArt,'function');

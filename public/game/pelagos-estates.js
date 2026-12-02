@@ -112,14 +112,17 @@ export function estateLayout(d){
  for(let y=1;y<map.length-1;y++)for(let x=1;x<map[y].length-1;x++)if(map[y][x]!==1){
   const id=estateSpaceId(role,x,y);owners[y][x]=id;byId.get(id).cells.push({x,y});
  }
- const thresholds=[];
+ const boundaryGroups=new Map();
  for(let y=1;y<map.length-1;y++)for(let x=1;x<map[y].length-1;x++){
   const id=owners[y][x];if(!id)continue;
   for(const [nx,ny] of [[x+1,y],[x,y+1]]){
    const other=owners[ny]?.[nx];if(!other||other===id)continue;
-   thresholds.push({x:nx,y:ny,from:id,to:other});
+   const key=`${id}:${other}:${nx===x?'horizontal:'+ny:'vertical:'+nx}`;
+   if(!boundaryGroups.has(key))boundaryGroups.set(key,[]);
+   boundaryGroups.get(key).push({x:nx,y:ny,from:id,to:other});
   }
  }
+ const thresholds=[...boundaryGroups.values()].map(edges=>edges[Math.floor(edges.length/2)]);
  return {map,spaces:spaces.filter(space=>space.cells.length),thresholds};
 }
 

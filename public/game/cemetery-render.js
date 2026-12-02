@@ -224,7 +224,7 @@ export function drawCemeteryRemains(c,w,h,d,map,dx,dy,fov,wallDepth){
  c.fillStyle='#050909aa';c.beginPath();c.ellipse(0,0,p.size*.65,p.size*.13,0,0,Math.PI*2);c.fill();
  if(['crypt','mausoleum','vault'].includes(p.kind))drawCemeteryCrypt(c,p.size,p.kind,p.seed);
  else if(p.kind==='obelisk')drawCemeteryObelisk(c,p.size,p.seed);
- else if(p.kind==='sarcophagus')drawCemeteryCoffin(c,p.size,true,{stone:true});
+ else if(p.kind==='sarcophagus')drawCemeteryCoffin(c,p.size,true,{variant:'wood'});
  else if(['skull','femur','ribcage'].includes(p.kind))drawHumanRemains(c,p.size*.72,p.kind,p.seed);
  else drawGothicHeadstone(c,p.size,p.seed);
  c.restore();}
