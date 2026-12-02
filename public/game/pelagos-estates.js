@@ -76,6 +76,14 @@ const CELLAR_SPACES=[
  ['service-room','Service Room'],['stair-vault','Stair Vault'],['west-aisle','West Aisle'],['east-aisle','East Aisle'],
 ];
 
+const ESTATE_MINIMAP_COLORS={
+ 'entrance-hall':'#4e6154','great-hall':'#657665','gallery-wing':'#63717a',
+ 'residential-wing':'#6c665d','stair-chamber':'#81785e','carved-corridor':'#53605b',
+ 'entrance-vault':'#545b56','central-vault':'#66706b','storage-room':'#706a5c',
+ 'service-room':'#6a6158','stair-vault':'#82735c','west-aisle':'#566b67','east-aisle':'#596b73',
+};
+export const estateMinimapColor=id=>ESTATE_MINIMAP_COLORS[id]||'#53605b';
+
 function estateSpaceId(role,x,y){
  if(role==='cellar'){
   if(x<=4&&y<=4)return 'entrance-vault';
@@ -146,7 +154,9 @@ function rewardId(items,candidates){return candidates.find(id=>items[id])||null;
 
 export function estateContainers(s,map,items){
  const d=s?.dungeon,role=estateFloorRole(d);if(!role)return [];
- const cells=openCells(map),estate=ESTATE_INDEX.get(d.minorId),count=2+(estate+d.floor)%4,legacy=`minor:${d.minorId}:${d.floor}`;
+ const layout=estateLayout(d),thresholds=new Set(layout.thresholds.map(p=>`${p.x},${p.y}`));
+ const cells=openCells(map).filter(({x,y})=>!thresholds.has(`${x},${y}`)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>map[y+dy]?.[x+dx]===1));
+ const estate=ESTATE_INDEX.get(d.minorId),count=2+(estate+d.floor)%4,legacy=`minor:${d.minorId}:${d.floor}`;
  const pools={ground:['common-lesser-healing','small-emerald','common-ring-1'],upper:['rare-medium-healing','small-sapphire','rare-ring-2','rare-sword-2'],cellar:['epic-ultra-healing','large-sapphire','epic-necklace-3','epic-sword-3']},pool=pools[role];
  return Array.from({length:count},(_,slot)=>{
   const id=`${legacy}:${slot}`,item=rewardId(items,[pool[(estate+d.floor+slot)%pool.length],'small-diamond']),p=cells[Math.floor((slot+.6)*cells.length/count)],cellar=role==='cellar';

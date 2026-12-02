@@ -109,7 +109,7 @@ function estateBackdrop(src){
 export async function preloadEstateFloorArt(d){
  if(!estateFloorRole(d)||typeof Image==='undefined')return;
  const role=estateFloorRole(d),sources=[...Object.values(ESTATE_ROOM_ASSETS),...Object.values(ESTATE_VIEW_ASSETS).filter(view=>view.floorRole===role).map(view=>view.src)];
- await Promise.all([...new Set(sources)].map(src=>new Promise(resolve=>{const image=estateBackdrop(src);if(image?.complete&&image.naturalWidth)return resolve();if(!image)return resolve();image.addEventListener?.('load',resolve,{once:true});image.addEventListener?.('error',resolve,{once:true});if(!image.addEventListener){const previous=image.onload;image.onload=()=>{previous?.();resolve();};image.onerror=resolve;}})));
+ await Promise.all([...new Set(sources)].map(src=>new Promise(resolve=>{const image=estateBackdrop(src);if(image?.complete||!image)return resolve();image.addEventListener?.('load',resolve,{once:true});image.addEventListener?.('error',resolve,{once:true});if(!image.addEventListener){const previous=image.onload;image.onload=()=>{previous?.();resolve();};image.onerror=resolve;}})));
 }
 
 function drawEstateFallback(c,w,h,role){
@@ -118,7 +118,6 @@ function drawEstateFallback(c,w,h,role){
  const floor=c.createLinearGradient(0,horizon,0,h);floor.addColorStop(0,cellar?'#37362f':'#77776d');floor.addColorStop(1,cellar?'#171814':'#292c27');c.fillStyle=floor;c.fillRect(0,horizon,w,h-horizon);
  c.strokeStyle=cellar?'#817a68':'#d6d0bd';c.lineCap='round';
  for(let depth=0;depth<6;depth++){const t=depth/6,left=w*(.03+t*.075),right=w*(.97-t*.075),base=horizon-depth*h*.055,apex=h*(.055+depth*.055);c.lineWidth=Math.max(2,w*(.009-depth*.0011));c.beginPath();c.moveTo(left,horizon);c.lineTo(left,base);c.quadraticCurveTo(w*.5,apex,right,base);c.lineTo(right,horizon);c.stroke();}
- c.strokeStyle=cellar?'#58564c':'#8f8e82';c.lineWidth=Math.max(1,w*.0015);for(let i=-6;i<=6;i++){c.beginPath();c.moveTo(w*.5,horizon);c.lineTo(w*(.5+i*.13),h);c.stroke();}
  const shade=c.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,w*.72);shade.addColorStop(.45,'#00000000');shade.addColorStop(1,'#07100bd0');c.fillStyle=shade;c.fillRect(0,0,w,h);
 }
 

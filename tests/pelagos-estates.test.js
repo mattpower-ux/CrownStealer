@@ -21,6 +21,22 @@ import {estateScenePlan} from '../public/game/pelagos-estate-render.js';
 
 const estateIds=['minor-r1-1','minor-r1-4','minor-r1-7','minor-r1-10','minor-r1-13','minor-r1-16','minor-r1-19','minor-r1-22'];
 
+test('estate minimap colors distinguish rooms and thresholds',()=>{
+ assert.equal(typeof estateModule.estateMinimapColor,'function');
+ assert.notEqual(estateModule.estateMinimapColor('entrance-hall'),estateModule.estateMinimapColor('great-hall'));
+ assert.notEqual(estateModule.estateMinimapColor('gallery-wing'),estateModule.estateMinimapColor('carved-corridor'));
+});
+test('estate containers sit beside walls away from room thresholds',()=>{
+ for(const minorId of estateIds)for(const floor of [0,1]){
+  const d={site:'minor-site',minorId,floor},layout=estateModule.estateLayout(d),state={...createGame(),dungeon:d},thresholds=new Set(layout.thresholds.map(p=>`${p.x},${p.y}`));
+  const boxes=estateContainers(state,layout.map,TREASURE_ITEMS);
+  for(const box of boxes){
+   assert.ok(!thresholds.has(`${box.x},${box.y}`),`${minorId}:${floor} threshold box`);
+   assert.ok([[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>layout.map[box.y+dy]?.[box.x+dx]===1),`${minorId}:${floor} box has no wall`);
+  }
+ }
+});
+
 test('Pelagos cemetery slots become named ruined estates without changing their stable identities',()=>{
  const expectedSeeds=estateIds.map(id=>50000+24+Number(id.split('-').at(-1)));
  const estates=estateIds.map(minorSiteDefinition);

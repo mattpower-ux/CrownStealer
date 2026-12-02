@@ -1,5 +1,6 @@
 import {isOpenAirCemetery,minorSiteDefinition} from './minor-sites.js';
 export {isOpenAirCemetery};
+import {drawCoffinSprite} from './coffin-art.js';
 export const isCemeteryDungeon=d=>!!d&&(d.site==='minor-site'?minorSiteDefinition(d.minorId)?.kind==='cemetery':!d.site&&!d.royal&&!d.ship&&!d.expedition&&d.index===0);
 const CEMETERY_FACADES=['vault-door','memorial-niche','sealed-crypt','buttressed-vault','family-chapel'];
 const coffinSkeleton=typeof Image==='undefined'?null:new Image();
@@ -78,7 +79,8 @@ function drawCoffinSkeleton(c){
  stroke(c,[[-.073,-.170],[-.018,-.158]],bone,.018);stroke(c,[[.073,-.170],[.018,-.158]],bone,.018);
  c.restore();
 }
-export function drawCemeteryCoffin(c,size,opened,{stone=true}={}){
+export function drawCemeteryCoffin(c,size,opened,{stone=true,variant=null}={}){
+ if(variant&&drawCoffinSprite(c,size,opened,variant))return;
  c.save();c.scale(size,size*.62);c.lineJoin='round';c.lineWidth=.025;
  const outline=[[-.22,-.84],[.22,-.84],[.43,-.64],[.28,-.13],[-.28,-.13],[-.43,-.64]];
  poly(c,[[-.43,-.64],[-.28,-.13],[.28,-.13],[.43,-.64],[.43,-.47],[.28,.04],[-.28,.04],[-.43,-.47]],stone?'#45483e':'#30231e','#171813');
