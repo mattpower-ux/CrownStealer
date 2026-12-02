@@ -60,6 +60,8 @@ import {castleLayout,castleChestAt,castleFineFor,castleRulerAt,castleGuards,cast
 import {ROYAL_DUNGEON_ID,royalDungeonActions,royalDungeonAt,royalDungeonRescued} from './royal-dungeon.js';
 import {ROADSIDE_CRYPT,ROLAND_AMULET,ROLAND_REBUKE,rolandAltarNear,rolandCanSummon,rolandCaveActive,rolandCellActive,rolandFishingShore,rolandIsleActive} from './roadside-crypt.js';
 import {minorSiteDefinition} from './minor-sites.js';
+import {isPelagosEstateDungeon} from './pelagos-estates.js';
+import {preloadEstateFloorArt} from './pelagos-estate-render.js';
 import {firehavenView} from './firehaven.js';
 import {innView,innkeeperFor} from './inn.js';
 import {ROULETTE_SPIN_MS} from './roulette-wheel.js';
@@ -566,8 +568,10 @@ function updateWildernessHealth(){
  wildernessXpTrack.firstElementChild.style.width=`${xp/xpGoal*100}%`;
 }
 
-let multiverseApproachVisible=false;
+let multiverseApproachVisible=false,lastEstatePreloadKey=null;
 function update(){const enteredMultiverse=atMultiverseTube(state)&&!multiverseApproachVisible;multiverseApproachVisible=atMultiverseTube(state);if(state.mode!=='battle')impactIndex=0;updateClockDisplay();updateWildernessHealth();if(!state.castle)castleHeadVisit=null;if(castleTileVisit!==castleTileKey())castleTileVisit=null;
+ const estate=state.dungeon&&isPelagosEstateDungeon(state.dungeon),estateKey=estate?`${state.dungeon.minorId}:${state.dungeon.floor}`:null;
+ if(estateKey!==lastEstatePreloadKey){lastEstatePreloadKey=estateKey;if(estate)void preloadEstateFloorArt(state.dungeon);}
  const minor=state.dungeon?.site==='minor-site'?minorSiteDefinition(state.dungeon.minorId):null;
  updateLevelBanner();
  document.querySelector('.portrait').innerHTML=faceMarkup(state);

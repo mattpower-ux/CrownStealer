@@ -62,3 +62,23 @@ test('estate scene views resolve to matching corridor, threshold, wall, and cell
   assert.equal(views[role].floorRole,role.startsWith('cellar-')?'cellar':'ground');
  }
 });
+
+test('estate scene uses map-facing walls and corridor openings instead of one backdrop in every direction',()=>{
+ const d={site:'minor-site',minorId:'minor-r1-7',floor:0,x:1,y:1};
+ assert.equal(estateScenePlan({...d,dir:0},1600,900).viewRole,'hall-side-wall');
+ assert.equal(estateScenePlan({...d,dir:2},1600,900).spaceId,'entrance-hall');
+ const corridor={...d,x:11,y:9};
+ assert.ok(['corridor-straight','corridor-turn','room-threshold'].includes(estateScenePlan({...corridor,dir:1},1600,900).viewRole));
+});
+
+test('preloading estate art invalidates the render cache when an image loads',async()=>{
+ assert.equal(typeof estateRender.preloadEstateFloorArt,'function');
+ const {artRevision}=await import('../public/game/art-revision.js');
+ const before=artRevision,PreviousImage=globalThis.Image;
+ class LoadedImage{complete=true;naturalWidth=1600;naturalHeight=900;set src(value){this.url=value;queueMicrotask(()=>this.onload?.());}}
+ globalThis.Image=LoadedImage;
+ try{await estateRender.preloadEstateFloorArt({site:'minor-site',minorId:'minor-r1-7',floor:0});}
+ finally{globalThis.Image=PreviousImage;}
+ const {artRevision:after}=await import('../public/game/art-revision.js');
+ assert.ok(after>before);
+});

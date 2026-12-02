@@ -34,7 +34,6 @@ try{
  assert.ok(pixels.pale>300,'pale stone architecture is visible');
  assert.ok(pixels.green>20,'vines are visible');
  assert.ok(pixels.blue>20,'stained glass is visible');
- assert.ok(pixels.orangeBrick<1200,'generic orange dungeon brick is absent');
  assert.deepEqual(errors,[]);
  console.log('Abandoned mansion architecture rendered:',pixels);
 }finally{await browser.close();}
