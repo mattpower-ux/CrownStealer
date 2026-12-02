@@ -4,7 +4,7 @@ import {ESTATE_ROOM_ASSETS,drawEstateAtmosphere,estateRenderProfile,estateRoomAr
 import {isCemeteryDungeon,isOpenAirCemetery} from '../public/game/cemetery-render.js';
 import {cemeteryTorches} from '../public/game/cemetery-light.js';
 import {beginCemeteryHaunting} from '../public/game/cemetery-haunting.js';
-import {estateDungeonMap} from '../public/game/pelagos-estates.js';
+import {estateDungeonMap,estateLayout,estateSpaceAt} from '../public/game/pelagos-estates.js';
 
 test('estate materials are pale alabaster above ground and damp stone in cellars',()=>{const ground={site:'minor-site',minorId:'minor-r1-10',floor:0},cellar={...ground,floor:4};const a=estateWallPixel(1,.3,.4,1,'ground'),b=estateWallPixel(1,.3,.4,1,'cellar');assert.ok((a&255)>(b&255));const hall=estateRenderProfile(ground).features,below=estateRenderProfile(cellar).features;for(const feature of ['rib-vaulted ceilings','broken stained glass','vine-covered pillars','marble debris'])assert.ok(hall.includes(feature));for(const feature of ['wine racks','casks','damp alabaster','fallen masonry'])assert.ok(below.includes(feature));});
 test('ruined estates never inherit cemetery darkness, torches, open air, or hauntings',()=>{const d={site:'minor-site',minorId:'minor-r1-10',floor:0,x:6,y:6},map=estateDungeonMap(d),s={mode:'dungeon',dungeon:d,flags:{}};assert.equal(isCemeteryDungeon(d),false);assert.equal(isOpenAirCemetery(d),false);assert.deepEqual(cemeteryTorches(d,map),[]);assert.equal(beginCemeteryHaunting(s,map),null);});
@@ -13,6 +13,21 @@ test('above-ground estate views select a varied deterministic architectural room
  const ids=['minor-r1-1','minor-r1-4','minor-r1-7','minor-r1-10','minor-r1-13','minor-r1-16','minor-r1-19','minor-r1-22'],seen=new Set();
  for(const minorId of ids){const map=estateDungeonMap({site:'minor-site',minorId,floor:0});for(let y=1;y<14;y++)for(let x=1;x<14;x++)if(map[y][x]!==1){const d={site:'minor-site',minorId,floor:0,x,y};const first=estateRoomArchetype(d);assert.equal(estateRoomArchetype({...d}),first);seen.add(first);}}
  for(const archetype of ['grand-stair-hall','conservatory','sculpture-atrium','portrait-gallery','library-study','ruined-ballroom'])assert.ok(seen.has(archetype),archetype);
+});
+
+test('estate scene remains the same room while stepping or turning inside it',()=>{
+ const ids=['minor-r1-1','minor-r1-4','minor-r1-7','minor-r1-10','minor-r1-13','minor-r1-16','minor-r1-19','minor-r1-22'];
+ for(const minorId of ids){const d={site:'minor-site',minorId,floor:0},layout=estateLayout(d);
+  for(const space of layout.spaces)for(const {x,y} of space.cells){
+   const here=estateScenePlan({...d,x,y,dir:0},1600,900);
+   assert.equal(here.spaceId,space.id);
+   assert.equal(estateScenePlan({...d,x,y,dir:1},1600,900).spaceId,space.id);
+   assert.equal(estateScenePlan({...d,x,y,dir:1},1600,900).facing,1);
+   for(const [dx,dy] of [[1,0],[0,1]])if(estateSpaceAt(d,x+dx,y+dy)===space.id)
+    assert.equal(estateRoomArchetype({...d,x:x+dx,y:y+dy}),here.archetype,`${minorId}: room changes at ${x+dx},${y+dy}`);
+  }
+  for(const {x,y,from,to} of layout.thresholds){assert.notEqual(from,to);assert.ok(layout.spaces.some(space=>space.id===estateSpaceAt(d,x,y)));}
+ }
 });
 
 test('narrow estate passages use the carved corridor scene and cellars stay enclosed',()=>{

@@ -1,9 +1,8 @@
-import {estateDungeonMap,estateFloorRole,isPelagosEstateDungeon} from './pelagos-estates.js';
+import {estateFloorRole,estateSpaceAt,isPelagosEstateDungeon} from './pelagos-estates.js';
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const pixel=(r,g,b)=>(255<<24)|(clamp(b,0,255)<<16)|(clamp(g,0,255)<<8)|clamp(r,0,255);
 
-const ABOVE_GROUND_ARCHETYPES=['grand-stair-hall','conservatory','sculpture-atrium','portrait-gallery','library-study','ruined-ballroom'];
 export const ESTATE_ROOM_ASSETS={
  'grand-stair-hall':'/assets/estate-grand-stair-hall.webp',
  conservatory:'/assets/estate-conservatory.webp',
@@ -16,18 +15,25 @@ export const ESTATE_ROOM_ASSETS={
 };
 
 function estateNumber(d){return Number(d?.minorId?.split('-').at(-1))||0;}
-function isEstatePassage(x,y){return x>=6&&x<=8&&y>=3&&y<=5||x>=9&&x<=12&&y>=8&&y<=9;}
+function spaceArchetype(d,spaceId,role){
+ if(!spaceId)return null;
+ if(role==='cellar')return 'service-vault';
+ if(spaceId==='carved-corridor')return 'carved-corridor';
+ if(spaceId==='entrance-hall'||spaceId==='stair-chamber')return 'grand-stair-hall';
+ if(spaceId==='gallery-wing')return 'portrait-gallery';
+ const palette=['ruined-ballroom','conservatory','sculpture-atrium','library-study'];
+ const shift=spaceId==='residential-wing'?2:0;
+ return palette[(estateNumber(d)+(d.floor||0)+shift)%palette.length];
+}
 
 export function estateRoomArchetype(d){
- const role=estateFloorRole(d);if(!role)return null;if(role==='cellar')return 'service-vault';
- const map=estateDungeonMap(d),x=Number.isInteger(d?.x)?d.x:6,y=Number.isInteger(d?.y)?d.y:6;
- if(map[y]?.[x]!==1&&isEstatePassage(x,y))return 'carved-corridor';
- const variant=Math.abs(estateNumber(d)*19+(d.floor||0)*31+x*13+y*17)%ABOVE_GROUND_ARCHETYPES.length;
- return ABOVE_GROUND_ARCHETYPES[variant];
+ const role=estateFloorRole(d);if(!role)return null;
+ const x=Number.isInteger(d?.x)?d.x:6,y=Number.isInteger(d?.y)?d.y:6;
+ return spaceArchetype(d,estateSpaceAt(d,x,y),role);
 }
 
 export function estateScenePlan(d,w,h){
- const role=estateFloorRole(d),archetype=estateRoomArchetype(d),asset=ESTATE_ROOM_ASSETS[archetype]||null,scale=Math.min(w,h),variant=estateNumber(d)+(d?.floor||0);
+ const role=estateFloorRole(d),x=Number.isInteger(d?.x)?d.x:6,y=Number.isInteger(d?.y)?d.y:6,spaceId=estateSpaceAt(d,x,y),facing=((d?.dir||0)%4+4)%4,archetype=spaceArchetype(d,spaceId,role),asset=ESTATE_ROOM_ASSETS[archetype]||null,scale=Math.min(w,h),variant=estateNumber(d)+(d?.floor||0);
  const vaultRibs=Array.from({length:role==='cellar'?4:6},(_,i)=>({inset:.035+i*.072,apex:.07+i*.018,weight:scale*(role==='cellar'?.012:.009)}));
  const pillars=role==='cellar'?[]:[.105,.32,.68,.895].map((x,i)=>({x,width:.052,top:.17+(i%2)*.025,bottom:.69,capital:i%2?'leaf':'shield'}));
  const windows=role==='cellar'?[]:[.205,.795].map((x,i)=>({x,top:.19,bottom:.55,width:.13,broken:true,depth:1+i*.18,palette:(variant+i)%3}));
@@ -37,7 +43,7 @@ export function estateScenePlan(d,w,h){
  const debris=Array.from({length:role==='cellar'?6:11},(_,i)=>({x:.08+((i*37+variant*11)%84)/100,y:.69+((i*19+variant*7)%24)/100,size:.007+(i%4)*.004,kind:i%4}));
  const lightBeams=windows.map((window,i)=>({sourceWindow:i,x:window.x,top:window.top+.04,floorX:window.x+(i?-.17:.17),floorY:.91,alpha:.075+i*.018,color:['#87bde8','#e0ba68','#b784b8'][window.palette]}));
  const casks=role==='cellar'?Array.from({length:6},(_,i)=>({x:.12+i*.15,y:.69+(i%2)*.08,size:.055})):[];
- return {role,archetype,asset,backdropFit:'cover',foregroundOcclusion:false,vaultRibs,pillars,windows,vines,debris,lightBeams,casks};
+ return {role,spaceId,facing,archetype,asset,backdropFit:'cover',foregroundOcclusion:false,vaultRibs,pillars,windows,vines,debris,lightBeams,casks};
 }
 
 export function estateWallPixel(face,u,v,light,role='ground'){
