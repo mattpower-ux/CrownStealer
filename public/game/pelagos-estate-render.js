@@ -14,6 +14,17 @@ export const ESTATE_ROOM_ASSETS={
  'service-vault':'/assets/estate-service-vault.webp',
 };
 
+export const ESTATE_VIEW_ASSETS={
+ 'corridor-straight':{src:ESTATE_ROOM_ASSETS['carved-corridor'],floorRole:'ground'},
+ 'corridor-turn':{src:'/assets/estate-corridor-turn.webp',floorRole:'ground'},
+ 'room-threshold':{src:'/assets/estate-room-threshold.webp',floorRole:'ground'},
+ 'corridor-return':{src:ESTATE_ROOM_ASSETS['carved-corridor'],floorRole:'ground'},
+ 'hall-side-wall':{src:'/assets/estate-hall-side-wall.webp',floorRole:'ground'},
+ 'gallery-side-wall':{src:'/assets/estate-hall-side-wall.webp',floorRole:'ground'},
+ 'cellar-aisle':{src:ESTATE_ROOM_ASSETS['service-vault'],floorRole:'cellar'},
+ 'cellar-threshold':{src:ESTATE_ROOM_ASSETS['service-vault'],floorRole:'cellar'},
+};
+
 function estateNumber(d){return Number(d?.minorId?.split('-').at(-1))||0;}
 function spaceArchetype(d,spaceId,role){
  if(!spaceId)return null;

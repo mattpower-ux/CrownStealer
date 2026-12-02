@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {access} from 'node:fs/promises';
 import {ESTATE_ROOM_ASSETS,drawEstateAtmosphere,estateRenderProfile,estateRoomArchetype,estateScenePlan,estateWallPixel} from '../public/game/pelagos-estate-render.js';
+import * as estateRender from '../public/game/pelagos-estate-render.js';
 import {isCemeteryDungeon,isOpenAirCemetery} from '../public/game/cemetery-render.js';
 import {cemeteryTorches} from '../public/game/cemetery-light.js';
 import {beginCemeteryHaunting} from '../public/game/cemetery-haunting.js';
@@ -50,4 +51,14 @@ test('every estate archetype has a project-bound authored backdrop and cover-fit
  for(const asset of Object.values(ESTATE_ROOM_ASSETS))await access(new URL('../public'+asset,import.meta.url));
  const plan=estateScenePlan({site:'minor-site',minorId:'minor-r1-4',floor:0,x:5,y:5},1600,900);
  assert.equal(plan.backdropFit,'cover');assert.equal(plan.foregroundOcclusion,false);
+});
+
+test('estate scene views resolve to matching corridor, threshold, wall, and cellar artwork',async()=>{
+ const views=estateRender.ESTATE_VIEW_ASSETS;
+ assert.ok(views,'estate view registry exists');
+ for(const role of ['corridor-straight','corridor-turn','room-threshold','corridor-return','hall-side-wall','gallery-side-wall','cellar-aisle','cellar-threshold']){
+  assert.ok(views[role]?.src,`${role} has art`);
+  await access(new URL('../public'+views[role].src,import.meta.url));
+  assert.equal(views[role].floorRole,role.startsWith('cellar-')?'cellar':'ground');
+ }
 });
